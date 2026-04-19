@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MerchOS — Merchandising T&A & Daily Operational Control System v1.2</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════════
+   CSS VARIABLES — DARK (default) + LIGHT MODE
+══════════════════════════════════════════════ */
+:root,[data-theme="dark"]{
+  --bg:#0a0c10;--surface:#111318;--surface2:#181c24;--surface3:#1e2330;
+  --border:#252b38;--border2:#2e3648;
+  --text:#e8ecf4;--text2:#8b95aa;--text3:#545f75;
+  --accent:#4f9cf9;--accent2:#3b82f6;
+  --green:#22c55e;--green-dim:#16a34a1a;--green-border:#22c55e30;
+  --yellow:#f59e0b;--yellow-dim:#f59e0b1a;--yellow-border:#f59e0b30;
+  --red:#ef4444;--red-dim:#ef44441a;--red-border:#ef444430;
+  --orange:#f97316;--orange-dim:#f973161a;
+  --purple:#a78bfa;--teal:#2dd4bf;
+  --shadow:rgba(0,0,0,.5);
+  --formula-bg:linear-gradient(135deg,#0d1a2a,#0a1520);
+  --formula-border:#1e3a5f;
+  --anchor-bg:linear-gradient(135deg,#0f1e30,#0a1420);
+  --anchor-border:#1e3a5f;
+  --calc-box-bg:#0d1a2a;
+  --critical-row:#1f0a0a;
+  --partial-footer:#1f0a0a;
+}
+[data-theme="light"]{
+  --bg:#f0f2f7;--surface:#ffffff;--surface2:#f5f6fa;--surface3:#eaecf3;
+  --border:#dde1ec;--border2:#c8cedf;
+  --text:#111827;--text2:#4b5563;--text3:#9ca3af;
+  --accent:#2563eb;--accent2:#1d4ed8;
+  --green:#16a34a;--green-dim:#dcfce7;--green-border:#86efac;
+  --yellow:#b45309;--yellow-dim:#fef9c3;--yellow-border:#fde047;
+  --red:#dc2626;--red-dim:#fee2e2;--red-border:#fca5a5;
+  --orange:#ea580c;--orange-dim:#ffedd5;
+  --purple:#7c3aed;--teal:#0d9488;
+  --shadow:rgba(0,0,0,.12);
+  --formula-bg:linear-gradient(135deg,#e8f0fe,#dbeafe);
+  --formula-border:#93c5fd;
+  --anchor-bg:linear-gradient(135deg,#eff6ff,#dbeafe);
+  --anchor-border:#93c5fd;
+  --calc-box-bg:#eff6ff;
+  --critical-row:#fff1f2;
+  --partial-footer:#fef9c3;
+}
+
+/* ══════════════════════════════════════════════
+   RESET + BASE
+══════════════════════════════════════════════ */
+*{margin:0;padding:0;box-sizing:border-box;}
+html{font-size:14px;}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;display:flex;overflow:hidden;transition:background .25s,color .25s;}
+
+/* ══════════════════════════════════════════════
+   TOOLTIP
+══════════════════════════════════════════════ */
+[data-tip]{position:relative;cursor:help;}
+[data-tip]:hover::after{
+  content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;
+  transform:translateX(-50%);background:var(--surface3);border:1px solid var(--border2);
+  color:var(--text2);font-size:0.65rem;font-family:'DM Sans',sans-serif;font-weight:400;
+  padding:6px 10px;border-radius:6px;white-space:normal;z-index:9999;
+  box-shadow:0 4px 16px var(--shadow);max-width:240px;text-align:center;pointer-events:none;
+}
+
+/* ══════════════════════════════════════════════
+   HAMBURGER + OVERLAY
+══════════════════════════════════════════════ */
+.hamburger{display:none;flex-direction:column;gap:4px;cursor:pointer;padding:6px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);}
+.hamburger span{display:block;width:18px;height:2px;background:var(--text2);border-radius:2px;transition:all .25s;}
+.hamburger.open span:nth-child(1){transform:translateY(6px) rotate(45deg);}
+.hamburger.open span:nth-child(2){opacity:0;}
+.hamburger.open span:nth-child(3){transform:translateY(-6px) rotate(-45deg);}
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:199;}
+.sidebar-overlay.active{display:block;}
+
+/* ══════════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════════ */
+.sidebar{
+  width:224px;min-width:224px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;height:100vh;position:sticky;top:0;
+  transition:transform .25s,background .25s;z-index:200;
+}
+.logo{padding:20px 18px 16px;border-bottom:1px solid var(--border);}
+.logo-mark{font-family:'Syne',sans-serif;font-weight:800;font-size:1.25rem;color:var(--text);letter-spacing:-0.5px;}
+.logo-mark span{color:var(--accent);}
+.logo-sub{font-size:0.62rem;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:0.05em;margin-top:3px;}
+.logo-version{font-size:0.58rem;color:var(--text3);font-family:'DM Mono',monospace;margin-top:2px;opacity:.6;}
+.nav{padding:10px 8px;flex:1;overflow-y:auto;}
+.nav-label{font-size:0.58rem;font-family:'DM Mono',monospace;letter-spacing:0.14em;color:var(--text3);padding:10px 12px 5px;text-transform:uppercase;}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:0.8rem;font-weight:500;transition:all .15s;margin-bottom:1px;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:var(--surface3);color:var(--text);}
+.nav-item.active .nav-icon{color:var(--accent);}
+.nav-icon{font-size:0.9rem;width:17px;text-align:center;}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:0.58rem;font-weight:700;padding:2px 6px;border-radius:10px;font-family:'DM Mono',monospace;}
+.nav-badge.yellow{background:var(--yellow);color:#000;}
+.nav-badge.teal{background:var(--teal);color:#000;}
+.sidebar-footer{padding:12px 18px;border-top:1px solid var(--border);font-size:0.68rem;color:var(--text3);font-family:'DM Mono',monospace;}
+.user-chip{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.avatar{width:26px;height:26px;background:linear-gradient(135deg,var(--accent),var(--purple));border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.58rem;font-weight:700;color:#fff;}
+
+/* ══════════════════════════════════════════════
+   MAIN + TOPBAR
+══════════════════════════════════════════════ */
+.main{flex:1;overflow-y:auto;height:100vh;min-width:0;}
+.topbar{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:0 20px;height:52px;display:flex;align-items:center;
+  justify-content:space-between;position:sticky;top:0;z-index:50;gap:10px;
+}
+.topbar-left{display:flex;align-items:center;gap:10px;min-width:0;}
+.page-title{font-family:'Syne',sans-serif;font-weight:700;font-size:0.92rem;letter-spacing:-0.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.topbar-right{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.date-chip{font-family:'DM Mono',monospace;font-size:0.65rem;color:var(--text3);background:var(--surface2);padding:4px 9px;border-radius:6px;border:1px solid var(--border);white-space:nowrap;}
+.live-dot{width:7px;height:7px;background:var(--green);border-radius:50%;box-shadow:0 0 5px var(--green);animation:pulse 2s infinite;flex-shrink:0;}
+.alert-dot{width:7px;height:7px;background:var(--red);border-radius:50%;box-shadow:0 0 6px var(--red);animation:pulse 2s infinite;flex-shrink:0;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* THEME TOGGLE */
+.theme-toggle{
+  width:30px;height:30px;border-radius:7px;border:1px solid var(--border2);
+  background:var(--surface2);cursor:pointer;display:flex;align-items:center;
+  justify-content:center;font-size:0.85rem;transition:all .15s;flex-shrink:0;
+}
+.theme-toggle:hover{background:var(--surface3);}
+
+.content{padding:18px 20px;}
+
+/* ══════════════════════════════════════════════
+   VIEWS
+══════════════════════════════════════════════ */
+.view{display:none;}.view.active{display:block;}
+
+/* ══════════════════════════════════════════════
+   FORMULA BANNER
+══════════════════════════════════════════════ */
+.formula-banner{
+  background:var(--formula-bg);border:1px solid var(--formula-border);
+  border-left:3px solid var(--teal);border-radius:10px;padding:12px 16px;
+  margin-bottom:18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+}
+.formula-banner-title{font-size:0.6rem;font-family:'DM Mono',monospace;color:var(--teal);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;}
+.formula-expr{font-family:'DM Mono',monospace;font-size:0.75rem;color:var(--text2);}
+.formula-expr strong{color:var(--teal);}
+.formula-sep{width:1px;height:36px;background:var(--border2);flex-shrink:0;}
+
+/* ══════════════════════════════════════════════
+   ANCHOR BOX
+══════════════════════════════════════════════ */
+.anchor-box{background:var(--anchor-bg);border:1px solid var(--anchor-border);border-radius:8px;padding:10px 14px;display:inline-flex;align-items:center;gap:10px;}
+.anchor-label{font-size:0.6rem;font-family:'DM Mono',monospace;color:var(--teal);text-transform:uppercase;letter-spacing:.1em;}
+.anchor-value{font-family:'DM Mono',monospace;font-size:0.85rem;color:var(--text);font-weight:500;}
+.anchor-arrow{color:var(--text3);font-size:0.72rem;}
+
+/* ══════════════════════════════════════════════
+   KPI GRID
+══════════════════════════════════════════════ */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi-card.green::before{background:var(--green);}
+.kpi-card.red::before{background:var(--red);}
+.kpi-card.yellow::before{background:var(--yellow);}
+.kpi-card.blue::before{background:var(--accent);}
+.kpi-card.teal::before{background:var(--teal);}
+.kpi-card:hover{border-color:var(--border2);background:var(--surface2);transform:translateY(-1px);}
+.kpi-label{font-size:0.62rem;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;font-family:'DM Mono',monospace;margin-bottom:8px;}
+.kpi-value{font-family:'Syne',sans-serif;font-weight:800;font-size:2rem;line-height:1;margin-bottom:5px;}
+.kpi-card.green .kpi-value{color:var(--green);}
+.kpi-card.red .kpi-value{color:var(--red);}
+.kpi-card.yellow .kpi-value{color:var(--yellow);}
+.kpi-card.blue .kpi-value{color:var(--accent);}
+.kpi-card.teal .kpi-value{color:var(--teal);}
+.kpi-sub{font-size:0.68rem;color:var(--text3);}
+.kpi-trend{font-size:0.65rem;margin-top:7px;padding-top:7px;border-top:1px solid var(--border);color:var(--text2);}
+
+/* ══════════════════════════════════════════════
+   SECTION HEADER + BUTTONS
+══════════════════════════════════════════════ */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;}
+.section-title{font-family:'Syne',sans-serif;font-weight:700;font-size:0.88rem;letter-spacing:-.2px;}
+.section-actions{display:flex;gap:8px;flex-wrap:wrap;}
+.btn{padding:6px 13px;border-radius:7px;font-size:0.73rem;font-weight:600;cursor:pointer;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);transition:all .15s;font-family:'DM Sans',sans-serif;white-space:nowrap;}
+.btn:hover{background:var(--surface3);color:var(--text);}
+.btn.primary{background:var(--accent2);color:#fff;border-color:var(--accent2);}
+.btn.primary:hover{background:var(--accent);border-color:var(--accent);}
+.btn.danger{background:var(--red-dim);color:var(--red);border-color:var(--red-border);}
+.btn.danger:hover{background:var(--red-border);}
+.btn.warning{background:var(--yellow-dim);color:var(--yellow);border-color:var(--yellow-border);}
+
+/* ══════════════════════════════════════════════
+   TABLE
+══════════════════════════════════════════════ */
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px;}
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;min-width:600px;}
+th{background:var(--surface2);padding:9px 13px;text-align:left;font-size:0.62rem;font-family:'DM Mono',monospace;letter-spacing:.07em;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;z-index:2;}
+td{padding:10px 13px;font-size:0.77rem;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr.clickable:hover td{background:var(--surface2);cursor:pointer;}
+.wo-ref{font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--accent);font-weight:500;}
+.style-name{color:var(--text);font-weight:500;}
+.date-cell{font-family:'DM Mono',monospace;font-size:0.7rem;}
+
+/* ══════════════════════════════════════════════
+   BADGES
+══════════════════════════════════════════════ */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:3px 8px;border-radius:20px;font-size:0.63rem;font-weight:700;font-family:'DM Mono',monospace;white-space:nowrap;}
+.badge.on-track{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border);}
+.badge.at-risk{background:var(--yellow-dim);color:var(--yellow);border:1px solid var(--yellow-border);}
+.badge.high-risk{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border);}
+.badge.medium-risk{background:var(--orange-dim);color:var(--orange);border:1px solid #f9731630;}
+.badge.prod-ready{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border);}
+.badge.not-ready{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border);}
+.badge.exc-pkg{background:#a78bfa1a;color:var(--purple);border:1px solid #a78bfa30;}
+.badge.pending{background:#2dd4bf1a;color:var(--teal);border:1px solid #2dd4bf30;}
+.badge.shipped{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border);}
+.badge.approved{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border);}
+.badge.rejected{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border);}
+.badge.not-received{background:var(--orange-dim);color:var(--orange);border:1px solid #f9731630;}
+.badge.rcvd-pending{background:var(--yellow-dim);color:var(--yellow);border:1px solid var(--yellow-border);}
+.badge.rcvd-approved{background:var(--green-dim);color:var(--green);border:1px solid var(--green-border);}
+.badge.in-transit{background:#a78bfa1a;color:var(--purple);border:1px solid #a78bfa30;}
+.badge.crit-high{background:var(--red-dim);color:var(--red);border:1px solid var(--red-border);}
+.badge.crit-med{background:var(--yellow-dim);color:var(--yellow);border:1px solid var(--yellow-border);}
+
+/* ══════════════════════════════════════════════
+   DEVIATION + IMPACT
+══════════════════════════════════════════════ */
+.dev{display:inline-flex;align-items:center;gap:3px;padding:3px 7px;border-radius:5px;font-size:0.62rem;font-weight:700;font-family:'DM Mono',monospace;white-space:nowrap;}
+.dev-green{background:var(--green-dim);color:var(--green);}
+.dev-yellow{background:var(--yellow-dim);color:var(--yellow);}
+.dev-red{background:var(--red-dim);color:var(--red);}
+.dev-na{background:var(--surface3);color:var(--text3);}
+.impact{display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;}
+.impact-dot{width:7px;height:7px;border-radius:50%;display:inline-block;}
+.impact-dot.high{background:var(--red);}
+.impact-dot.med{background:var(--yellow);}
+.impact-dot.low{background:var(--green);}
+.impact-dot.critical{background:var(--red);box-shadow:0 0 5px var(--red);animation:pulse 2s infinite;}
+.impact-dot.anchor{background:var(--accent);}
+
+/* ══════════════════════════════════════════════
+   HIGH-RISK ALERT PANEL
+══════════════════════════════════════════════ */
+.alert-panel{background:var(--surface);border:1px solid var(--red-border);border-left:3px solid var(--red);border-radius:12px;padding:16px;margin-bottom:20px;}
+.alert-panel-title{display:flex;align-items:center;gap:8px;font-family:'Syne',sans-serif;font-weight:700;font-size:0.82rem;color:var(--red);margin-bottom:12px;flex-wrap:wrap;}
+.alert-count{background:var(--red);color:#fff;font-size:0.6rem;font-weight:700;padding:1px 7px;border-radius:10px;font-family:'DM Mono',monospace;}
+.alert-item{display:flex;align-items:flex-start;gap:11px;padding:10px 12px;background:var(--red-dim);border:1px solid var(--red-border);border-radius:8px;margin-bottom:7px;cursor:pointer;transition:background .15s;}
+.alert-item:last-child{margin-bottom:0;}
+.alert-item:hover{background:var(--red-border);}
+.alert-dot-lg{width:7px;height:7px;min-width:7px;background:var(--red);border-radius:50%;margin-top:5px;box-shadow:0 0 5px var(--red);animation:pulse 2s infinite;}
+.alert-text{flex:1;min-width:0;}
+.alert-wo{font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--accent);margin-bottom:2px;}
+.alert-reason{font-size:0.77rem;color:var(--text);font-weight:600;margin-bottom:2px;}
+.alert-tasks{font-size:0.68rem;color:var(--yellow);margin-bottom:2px;}
+.alert-meta{font-size:0.65rem;color:var(--text3);}
+.alert-buffer-col{text-align:right;min-width:46px;}
+.alert-buffer{font-family:'Syne',sans-serif;font-weight:800;font-size:1.3rem;color:var(--red);line-height:1;}
+.alert-buffer-label{font-size:0.58rem;color:var(--text3);font-family:'DM Mono',monospace;}
+
+/* ══════════════════════════════════════════════
+   LAYOUT HELPERS
+══════════════════════════════════════════════ */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px;}
+.mini-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;}
+.mini-card-title{font-size:0.62rem;font-family:'DM Mono',monospace;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+
+/* ══════════════════════════════════════════════
+   MATERIAL BARS
+══════════════════════════════════════════════ */
+.mat-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+.mat-label{width:76px;font-size:0.73rem;color:var(--text2);}
+.mat-bar-wrap{flex:1;background:var(--surface2);border-radius:4px;height:7px;overflow:hidden;}
+.mat-bar{height:100%;border-radius:4px;}
+.mat-bar.red{background:var(--red);}
+.mat-bar.yellow{background:var(--yellow);}
+.mat-bar.green{background:var(--green);}
+.mat-count{font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--text2);width:36px;text-align:right;}
+
+/* ══════════════════════════════════════════════
+   APPROVAL ROWS
+══════════════════════════════════════════════ */
+.approval-row{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:7px;margin-bottom:4px;background:var(--surface2);gap:8px;}
+.approval-name{font-size:0.77rem;color:var(--text);font-weight:500;}
+.approval-tag{font-size:0.58rem;font-family:'DM Mono',monospace;color:var(--text3);background:var(--surface3);padding:1px 5px;border-radius:4px;margin-left:4px;}
+.approval-counts{display:flex;gap:5px;align-items:center;flex-shrink:0;}
+.count-pill{font-family:'DM Mono',monospace;font-size:0.65rem;padding:2px 7px;border-radius:10px;font-weight:700;}
+.count-pill.overdue{background:var(--red-dim);color:var(--red);}
+.count-pill.pending{background:#2dd4bf1a;color:var(--teal);}
+.count-pill.ok{background:var(--green-dim);color:var(--green);}
+
+/* ══════════════════════════════════════════════
+   PROD READINESS
+══════════════════════════════════════════════ */
+.prod-mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.prod-card{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px;cursor:pointer;transition:all .2s;}
+.prod-card:hover{border-color:var(--border2);background:var(--surface3);}
+.prod-card.full{grid-column:span 2;}
+.prod-count{font-family:'Syne',sans-serif;font-weight:800;font-size:1.6rem;line-height:1;}
+.prod-count.green{color:var(--green);}
+.prod-count.red{color:var(--red);}
+.prod-count.yellow{color:var(--yellow);}
+.prod-count.purple{color:var(--purple);}
+.prod-count.teal{color:var(--teal);}
+.prod-label{font-size:0.68rem;color:var(--text2);margin-top:4px;}
+
+/* ══════════════════════════════════════════════
+   WO HEADER
+══════════════════════════════════════════════ */
+.wo-header{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:16px;}
+.wo-header-top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start;}
+.wo-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.15rem;letter-spacing:-.3px;}
+.wo-badges{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap;}
+.wo-sub{font-size:0.74rem;color:var(--text3);margin-top:4px;}
+.date-chain{display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;}
+.wo-meta-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin-top:14px;background:var(--surface2);border-radius:9px;border:1px solid var(--border);overflow:hidden;}
+.wo-meta-item{padding:10px 14px;border-right:1px solid var(--border);}
+.wo-meta-item:last-child{border-right:none;}
+.wo-meta-label{font-size:0.58rem;font-family:'DM Mono',monospace;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;}
+.wo-meta-value{font-size:0.8rem;color:var(--text);font-weight:500;}
+.wo-meta-value.mono{font-family:'DM Mono',monospace;font-size:0.76rem;}
+.wo-meta-value.exfty{color:var(--teal);font-family:'DM Mono',monospace;font-weight:700;}
+.wo-meta-value.pcd-val{color:var(--accent);font-family:'DM Mono',monospace;}
+.wo-meta-value.mdo-val{color:var(--yellow);font-family:'DM Mono',monospace;}
+
+/* PCD BOX */
+.pcd-box-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.pcd-achievable-label{font-size:0.6rem;font-family:'DM Mono',monospace;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;text-align:center;white-space:nowrap;}
+.pcd-status-box{background:var(--surface2);border-radius:10px;padding:12px 16px;text-align:center;min-width:126px;border:1px solid var(--border);}
+.pcd-status-box.on-track{border-color:var(--green-border);background:var(--green-dim);}
+.pcd-status-box.at-risk{border-color:var(--yellow-border);background:var(--yellow-dim);}
+.pcd-status-box.high-risk{border-color:var(--red-border);background:var(--red-dim);}
+.pcd-box-label{font-size:0.58rem;font-family:'DM Mono',monospace;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;}
+.pcd-days{font-family:'Syne',sans-serif;font-weight:800;font-size:2.1rem;line-height:1;}
+.pcd-days.green{color:var(--green);}
+.pcd-days.yellow{color:var(--yellow);}
+.pcd-days.red{color:var(--red);}
+.pcd-sub{font-size:0.62rem;color:var(--text3);margin-top:3px;}
+.pcd-status-label{margin-top:7px;}
+
+/* ══════════════════════════════════════════════
+   T&A TABLE
+══════════════════════════════════════════════ */
+.ta-section{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px;}
+.ta-section-header{background:var(--surface2);padding:11px 15px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px;}
+.ta-section-title{font-family:'Syne',sans-serif;font-weight:700;font-size:0.8rem;}
+.ta-col-header{display:grid;grid-template-columns:26px 1fr 96px 96px 96px 96px 96px 74px;gap:0;padding:8px 15px;background:var(--surface3);border-bottom:1px solid var(--border);min-width:700px;}
+.ta-col-lbl{font-size:0.58rem;font-family:'DM Mono',monospace;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;line-height:1.3;}
+.ta-row{display:grid;grid-template-columns:26px 1fr 96px 96px 96px 96px 96px 74px;gap:0;padding:10px 15px;border-bottom:1px solid var(--border);transition:background .1s;align-items:center;min-width:700px;}
+.ta-row:last-child{border-bottom:none;}
+.ta-row:hover{background:var(--surface2);}
+.ta-row.critical-row{background:var(--critical-row);}
+.ta-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.task-num{font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--text3);}
+.task-name{font-size:0.77rem;color:var(--text);font-weight:500;}
+.task-sub{font-size:0.62rem;color:var(--text3);margin-top:1px;}
+.editable-date{font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--text2);cursor:text;border-radius:4px;padding:2px 4px;transition:all .15s;border:1px solid transparent;display:inline-block;}
+.editable-date:hover{border-color:var(--border2);background:var(--surface3);}
+.editable-date:focus{outline:none;border-color:var(--accent);background:var(--surface3);color:var(--text);}
+.editable-date.na{color:var(--text3);}
+.editable-date.highlight-exfty{color:var(--teal);font-weight:700;}
+.editable-date.highlight-pcd{color:var(--accent);font-weight:700;}
+
+/* ══════════════════════════════════════════════
+   REQ VS BOOKING SUMMARY CARD
+══════════════════════════════════════════════ */
+.req-booking-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:16px;}
+.req-booking-header{background:var(--surface2);padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;}
+.req-booking-title{font-family:'Syne',sans-serif;font-weight:700;font-size:0.78rem;}
+.req-booking-table{width:100%;border-collapse:collapse;min-width:420px;}
+.req-booking-table th{background:var(--surface3);padding:7px 12px;text-align:left;font-size:0.6rem;font-family:'DM Mono',monospace;letter-spacing:.06em;color:var(--text3);text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;}
+.req-booking-table td{padding:8px 12px;font-size:0.74rem;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle;}
+.req-booking-table tr:last-child td{border-bottom:none;}
+.req-booking-table tr:hover td{background:var(--surface2);}
+.qty-match{color:var(--green);font-family:'DM Mono',monospace;font-size:.7rem;font-weight:700;}
+.qty-short{color:var(--red);font-family:'DM Mono',monospace;font-size:.7rem;font-weight:700;}
+.qty-ok{color:var(--teal);font-family:'DM Mono',monospace;font-size:.7rem;font-weight:700;}
+
+/* ══════════════════════════════════════════════
+   BOOKING + PARTIAL
+══════════════════════════════════════════════ */
+.booking-section{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px;}
+.booking-legend{display:flex;gap:14px;padding:9px 15px;background:var(--surface3);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.booking-legend-item{display:flex;align-items:center;gap:5px;font-size:0.62rem;font-family:'DM Mono',monospace;color:var(--text3);}
+.bleg-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.partial-section{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px;}
+.partial-header{display:grid;grid-template-columns:80px 90px 110px 110px 100px 100px 90px;gap:0;padding:8px 15px;background:var(--surface3);border-bottom:1px solid var(--border);min-width:680px;}
+.partial-row{display:grid;grid-template-columns:80px 90px 110px 110px 100px 100px 90px;gap:0;padding:10px 15px;border-bottom:1px solid var(--border);align-items:center;min-width:680px;}
+.partial-row:last-child{border-bottom:none;}
+.partial-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+
+/* ══════════════════════════════════════════════
+   ESCALATION
+══════════════════════════════════════════════ */
+.esc-panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px;}
+.esc-header{background:var(--surface2);padding:11px 15px;font-family:'Syne',sans-serif;font-weight:700;font-size:0.82rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.esc-flow{padding:14px 15px;}
+.esc-stage-row{display:flex;align-items:center;gap:14px;padding:11px 14px;border:1px solid var(--border);border-radius:9px;margin-bottom:8px;background:var(--surface2);}
+.esc-stage-row:last-child{margin-bottom:0;}
+.esc-num{width:30px;height:30px;background:var(--surface3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:0.72rem;font-weight:700;color:var(--accent);border:1px solid #4f9cf930;min-width:30px;}
+.esc-info{flex:1;}
+.esc-to{font-size:0.8rem;font-weight:600;color:var(--text);}
+.esc-trigger{font-size:0.68rem;color:var(--text3);margin-top:2px;}
+.esc-time{font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--accent);background:var(--surface3);padding:3px 9px;border-radius:6px;border:1px solid #4f9cf920;white-space:nowrap;}
+.auto-trigger-list{padding:12px 15px 14px;border-top:1px solid var(--border);}
+.auto-trigger-title{font-size:0.6rem;font-family:'DM Mono',monospace;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;}
+.auto-trigger-item{display:flex;align-items:flex-start;gap:7px;font-size:0.73rem;color:var(--text2);margin-bottom:5px;}
+.auto-dot{width:5px;height:5px;min-width:5px;background:var(--red);border-radius:50%;margin-top:5px;}
+.auto-dot.blue{background:var(--accent);}
+
+/* ══════════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════════ */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;align-items:center;justify-content:center;padding:16px;}
+.modal-overlay.active{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:22px;width:100%;max-width:570px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px var(--shadow);}
+.modal-title{font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+.modal-close{cursor:pointer;color:var(--text3);font-size:1.1rem;transition:color .15s;flex-shrink:0;}
+.modal-close:hover{color:var(--text);}
+.form-group{margin-bottom:13px;}
+.form-label{font-size:0.65rem;font-family:'DM Mono',monospace;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;display:block;}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;padding:8px 11px;font-size:0.8rem;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s;}
+.form-input:focus{border-color:var(--accent);}
+select.form-input{cursor:pointer;}
+textarea.form-input{resize:none;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--border);}
+.formula-calc-box{background:var(--calc-box-bg);border:1px solid var(--formula-border);border-radius:8px;padding:10px 13px;margin:10px 0;font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--teal);}
+
+/* ══════════════════════════════════════════════
+   INFO BOX
+══════════════════════════════════════════════ */
+.info-box{border-radius:9px;padding:10px 14px;margin-bottom:14px;font-size:0.73rem;display:flex;gap:9px;align-items:flex-start;}
+.info-box.yellow{background:var(--yellow-dim);border:1px solid var(--yellow-border);color:var(--yellow);}
+.info-box.red{background:var(--red-dim);border:1px solid var(--red-border);color:var(--red);}
+.info-box.teal{background:#2dd4bf1a;border:1px solid #2dd4bf30;color:var(--teal);}
+.info-box.blue{background:#4f9cf91a;border:1px solid #4f9cf930;color:var(--accent);}
+.info-icon{font-size:0.9rem;margin-top:1px;flex-shrink:0;}
+
+/* ══════════════════════════════════════════════
+   SEARCH + FILTERS
+══════════════════════════════════════════════ */
+.search-wrap{display:flex;gap:8px;margin-bottom:14px;align-items:center;flex-wrap:wrap;}
+.search-input{flex:1;min-width:160px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 13px;font-size:0.78rem;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;}
+.search-input:focus{border-color:var(--accent);}
+.search-input::placeholder{color:var(--text3);}
+.filter-chip{padding:5px 11px;background:var(--surface);border:1px solid var(--border);border-radius:20px;font-size:0.67rem;font-family:'DM Mono',monospace;color:var(--text3);cursor:pointer;transition:all .15s;white-space:nowrap;}
+.filter-chip.active,.filter-chip:hover{border-color:var(--accent);color:var(--accent);background:var(--surface2);}
+
+/* ══════════════════════════════════════════════
+   TABS
+══════════════════════════════════════════════ */
+.tabs{display:flex;gap:3px;background:var(--surface2);padding:4px;border-radius:9px;margin-bottom:16px;width:fit-content;flex-wrap:wrap;}
+.tab{padding:6px 14px;border-radius:6px;font-size:0.73rem;font-weight:600;cursor:pointer;color:var(--text3);transition:all .15s;}
+.tab.active{background:var(--surface3);color:var(--text);}
+.tab:hover:not(.active){color:var(--text2);}
+
+/* ══════════════════════════════════════════════
+   BACK BUTTON
+══════════════════════════════════════════════ */
+.back-btn{display:flex;align-items:center;gap:6px;font-size:0.73rem;color:var(--text3);cursor:pointer;margin-bottom:16px;padding:5px 10px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);width:fit-content;transition:all .15s;}
+.back-btn:hover{color:var(--text);background:var(--surface3);}
+
+/* ══════════════════════════════════════════════
+   REVISION
+══════════════════════════════════════════════ */
+.shift-pos{color:var(--green);font-family:'DM Mono',monospace;font-weight:700;}
+.shift-neg{color:var(--red);font-family:'DM Mono',monospace;font-weight:700;}
+.divider{height:1px;background:var(--border);margin:12px 0;}
+
+/* ══════════════════════════════════════════════
+   MOBILE RESPONSIVE ≤ 1024px
+══════════════════════════════════════════════ */
+@media(max-width:1024px){
+  .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);height:100vh;z-index:200;}
+  .sidebar.open{transform:translateX(0);}
+  .hamburger{display:flex;}
+  body{overflow:auto;}
+  .main{height:auto;min-height:100vh;overflow-y:auto;}
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .two-col{grid-template-columns:1fr;}
+  .wo-meta-grid{grid-template-columns:repeat(3,1fr);}
+  .wo-meta-item:nth-child(3){border-right:none;}
+  .wo-meta-item:nth-child(4){border-top:1px solid var(--border);}
+  .wo-meta-item:nth-child(5){border-top:1px solid var(--border);}
+  .wo-meta-item:nth-child(6){border-top:1px solid var(--border);}
+  .form-row{grid-template-columns:1fr;}
+  .wo-header-top{grid-template-columns:1fr;}
+  .pcd-box-wrap{align-items:flex-start;flex-direction:row;gap:10px;align-items:center;}
+  .date-chip{display:none;}
+  .formula-banner{flex-direction:column;gap:10px;}
+  .formula-sep{display:none;}
+}
+@media(max-width:640px){
+  .kpi-grid{grid-template-columns:1fr;}
+  .page-title{font-size:0.78rem;}
+  .content{padding:14px 14px;}
+  .topbar{padding:0 14px;}
+  .wo-meta-grid{grid-template-columns:1fr 1fr;}
+  .wo-meta-item{border-right:none!important;border-bottom:1px solid var(--border);}
+  .wo-meta-item:last-child{border-bottom:none;}
+  .tabs{width:100%;}
+  .tab{flex:1;text-align:center;font-size:0.68rem;padding:6px 8px;}
+  .modal{padding:16px;}
+  .search-wrap{flex-direction:column;align-items:stretch;}
+  .search-input{min-width:unset;}
+  .section-header{flex-direction:column;align-items:flex-start;}
+  .alert-item{flex-direction:column;}
+  .alert-buffer-col{text-align:left;}
+}
+
+/* ══════════════════════════════════════════════
+   SCROLLBAR
+══════════════════════════════════════════════ */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR OVERLAY -->
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+<!-- ══════════════════ SIDEBAR ══════════════════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="logo">
+    <div class="logo-mark">Merch<span>OS</span></div>
+    <div class="logo-sub">T&A OPERATIONAL CONTROL</div>
+    <div class="logo-version">Proposal v1.2 · Feb 2026</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-label">Overview</div>
+    <div class="nav-item active" onclick="showView('dashboard');closeSidebar()">
+      <span class="nav-icon">⬡</span> Dashboard
+      <span class="nav-badge">3</span>
+    </div>
+    <div class="nav-item" onclick="showView('wo-list');closeSidebar()">
+      <span class="nav-icon">◫</span> Work Orders
+    </div>
+    <div class="nav-label">Operations</div>
+    <div class="nav-item" onclick="showView('approvals');closeSidebar()">
+      <span class="nav-icon">◎</span> Approvals
+      <span class="nav-badge yellow">5</span>
+    </div>
+    <div class="nav-item" onclick="showView('materials');closeSidebar()">
+      <span class="nav-icon">▦</span> Materials
+      <span class="nav-badge">6</span>
+    </div>
+    <div class="nav-item" onclick="showView('shipments');closeSidebar()">
+      <span class="nav-icon">⬚</span> Shipments
+    </div>
+    <div class="nav-label">Control</div>
+    <div class="nav-item" onclick="showView('escalations');closeSidebar()">
+      <span class="nav-icon">△</span> Escalations
+      <span class="nav-badge">2</span>
+    </div>
+    <div class="nav-item" onclick="showView('revisions');closeSidebar()">
+      <span class="nav-icon">↻</span> Ex-FTY Log
+      <span class="nav-badge teal">3</span>
+    </div>
+    <div class="nav-label">Admin</div>
+    <div class="nav-item" onclick="showView('standards');closeSidebar()">
+      <span class="nav-icon">◉</span> Standards
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-chip">
+      <div class="avatar">HM</div>
+      <div>
+        <div style="color:var(--text2);font-size:0.7rem;font-weight:500;">Head Merchandiser</div>
+        <div>Sarah K.</div>
+      </div>
+    </div>
+    <div style="margin-top:4px;display:flex;align-items:center;gap:5px;"><span class="live-dot"></span> Live — updated now</div>
+  </div>
+</aside>
+
+<!-- ══════════════════ MAIN ══════════════════ -->
+<main class="main">
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="hamburger" id="hamburger" onclick="toggleSidebar()">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="page-title" id="page-title">Head Merchandiser Dashboard</div>
+  </div>
+  <div class="topbar-right">
+    <div class="date-chip" id="today-date"></div>
+    <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Toggle light/dark mode">🌙</button>
+    <div class="alert-dot" data-tip="3 High-Risk WOs require immediate action"></div>
+    <button class="btn primary" onclick="openModal('new-wo')" style="display:none;" id="topbar-new-wo">+ New WO</button>
+    <button class="btn primary" onclick="openModal('new-wo')">+ New WO</button>
+  </div>
+</div>
+
+<div class="content">
+
+<!-- ══════════════════════════════════════════
+     DASHBOARD
+══════════════════════════════════════════ -->
+<div id="view-dashboard" class="view active">
+
+  <div class="formula-banner">
+    <div>
+      <div class="formula-banner-title">📌 Ex-FTY — Anchor Date</div>
+      <div class="formula-expr">All planning counts <strong>backwards from Ex-FTY</strong>. Single date goods must leave the factory gate.</div>
+    </div>
+    <div class="formula-sep"></div>
+    <div>
+      <div class="formula-banner-title">PCD Formula</div>
+      <div class="formula-expr"><strong>PCD</strong> = Ex-FTY − (2+3+5) = <strong>Ex-FTY − 10 days</strong></div>
+    </div>
+    <div class="formula-sep"></div>
+    <div>
+      <div class="formula-banner-title">Material DO Formula</div>
+      <div class="formula-expr"><strong>Material DO</strong> = PCD − 2 days <span style="color:var(--text3);font-size:.68rem;">(insp. &amp; approval)</span></div>
+    </div>
+  </div>
+
+  <!-- HIGH-RISK ALERT PANEL -->
+  <div class="alert-panel">
+    <div class="alert-panel-title">
+      🔴 High-Risk Alert Panel
+      <span class="alert-count">3 WOs — Immediate Action Required</span>
+    </div>
+    <div class="alert-item" onclick="showWODetail('WO-2024-087')">
+      <div class="alert-dot-lg"></div>
+      <div class="alert-text">
+        <div class="alert-wo">WO-2024-087 · Cargo Pant PRO · H&amp;M</div>
+        <div class="alert-reason">🔴 Fabric not arrived — PCD crossed today</div>
+        <div class="alert-tasks">Affected tasks: Fabric ETA (overdue +4d) · Fabric Inspection &amp; Approval (blocked) · PCD/Cutting Start (blocked)</div>
+        <div class="alert-meta">Ex-FTY: 28 Feb 2026 · PCD: 18 Feb 2026 · Responsible: James L. · Stage 2 escalation active</div>
+      </div>
+      <div class="alert-buffer-col">
+        <div class="alert-buffer">0</div>
+        <div class="alert-buffer-label">days left</div>
+      </div>
+    </div>
+    <div class="alert-item" onclick="showWODetail('WO-2024-091')">
+      <div class="alert-dot-lg"></div>
+      <div class="alert-text">
+        <div class="alert-wo">WO-2024-091 · Fleece Jacket BX · Zara</div>
+        <div class="alert-reason">🔴 PP Sample approval overdue by 4 days — cutting blocked</div>
+        <div class="alert-tasks">Affected tasks: PP Sample Approval (overdue +4d, HIGH criticality) · PCD Achievable: At Risk</div>
+        <div class="alert-meta">Ex-FTY: 05 Mar 2026 · PCD: 23 Feb 2026 · Responsible: Priya M. · Stage 1 active</div>
+      </div>
+      <div class="alert-buffer-col">
+        <div class="alert-buffer">2</div>
+        <div class="alert-buffer-label">days left</div>
+      </div>
+    </div>
+    <div class="alert-item" onclick="showWODetail('WO-2024-095')">
+      <div class="alert-dot-lg"></div>
+      <div class="alert-text">
+        <div class="alert-wo">WO-2024-095 · Sports Shorts AX · Nike</div>
+        <div class="alert-reason">🔴 Elastic missing — PCD in 1 day — forecast exceeds Ex-FTY</div>
+        <div class="alert-tasks">Affected tasks: Elastic ETA revised beyond Material DO · PCD buffer ≤ 2 days (High Risk threshold crossed)</div>
+        <div class="alert-meta">Ex-FTY: 01 Mar 2026 · PCD: 19 Feb 2026 · Responsible: Tom R. · Auto-escalation triggered</div>
+      </div>
+      <div class="alert-buffer-col">
+        <div class="alert-buffer">1</div>
+        <div class="alert-buffer-label">days left</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI TILES -->
+  <div class="kpi-grid">
+    <div class="kpi-card green" onclick="showFilteredWO('on-track')" data-tip="Buffer ≥ 5 days, no overdue critical approvals. Click to filter.">
+      <div class="kpi-label">🟢 On Track</div>
+      <div class="kpi-value">24</div>
+      <div class="kpi-sub">Work Orders</div>
+      <div class="kpi-trend">↑ 3 from yesterday · Buffer ≥ 5 days</div>
+    </div>
+    <div class="kpi-card yellow" onclick="showFilteredWO('at-risk')" data-tip="Buffer &lt; 5 days. Escalate to Senior within 24h. Click to filter.">
+      <div class="kpi-label">🟡 At Risk</div>
+      <div class="kpi-value">7</div>
+      <div class="kpi-sub">Buffer &lt; 5 days</div>
+      <div class="kpi-trend">→ Senior escalation required within 24h</div>
+    </div>
+    <div class="kpi-card red" onclick="showFilteredWO('high-risk')" data-tip="Buffer ≤ 2 days OR critical approval overdue. Click to filter.">
+      <div class="kpi-label">🔴 High Risk</div>
+      <div class="kpi-value">3</div>
+      <div class="kpi-sub">Buffer ≤ 2 days</div>
+      <div class="kpi-trend">↑ 1 new · Immediate management escalation</div>
+    </div>
+    <div class="kpi-card yellow" onclick="showFilteredWO('overdue-approvals')" data-tip="5 critical approvals overdue. Click to view approvals.">
+      <div class="kpi-label">⏳ Overdue Approvals</div>
+      <div class="kpi-value">5</div>
+      <div class="kpi-sub">Critical overdue</div>
+      <div class="kpi-trend">Fabric ×3 · PP Sample ×2</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <!-- PROD READINESS -->
+    <div class="mini-card">
+      <div class="mini-card-title">Production Readiness Summary <span data-tip="Production Ready ONLY when ALL bulk materials are physically in-house AND approved. In-house but not approved does NOT qualify." style="cursor:help;color:var(--text3);">ⓘ</span></div>
+      <div class="prod-mini-grid">
+        <div class="prod-card" onclick="showFilteredWO('on-track')">
+          <div class="prod-count green">18</div>
+          <div class="prod-label">🟢 Production Ready</div>
+          <div style="font-size:.6rem;color:var(--text3);margin-top:2px;">All materials received &amp; approved</div>
+        </div>
+        <div class="prod-card" onclick="showFilteredWO('on-track')">
+          <div class="prod-count purple">6</div>
+          <div class="prod-label">Ready Exc. Packaging</div>
+          <div style="font-size:.6rem;color:var(--text3);margin-top:2px;">Cutting can still start</div>
+        </div>
+        <div class="prod-card" onclick="showFilteredWO('on-track')">
+          <div class="prod-count teal">9</div>
+          <div class="prod-label">Production Started</div>
+          <div style="font-size:.6rem;color:var(--text3);margin-top:2px;">Cutting commenced</div>
+        </div>
+        <div class="prod-card" onclick="showFilteredWO('at-risk')">
+          <div class="prod-count yellow">4</div>
+          <div class="prod-label">🟡 Not Ready (In Buffer)</div>
+          <div style="font-size:.6rem;color:var(--text3);margin-top:2px;">Buffer above threshold</div>
+        </div>
+        <div class="prod-card full" onclick="showFilteredWO('high-risk')" style="background:var(--red-dim);border-color:var(--red-border);">
+          <div class="prod-count red">3</div>
+          <div class="prod-label">🔴 Not Ready — HIGH RISK</div>
+          <div style="font-size:.6rem;color:var(--red);margin-top:2px;">PCD crossed or buffer ≤ 5d or critical approval overdue</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MATERIAL + APPROVALS -->
+    <div class="mini-card">
+      <div class="mini-card-title">Material Delay Breakdown (Non-Ready WOs)</div>
+      <div class="mat-row"><div class="mat-label" data-tip="Blocks PCD — most critical">🔴 Fabric</div><div class="mat-bar-wrap"><div class="mat-bar red" style="width:60%"></div></div><div class="mat-count">6 WOs</div></div>
+      <div class="mat-row"><div class="mat-label" data-tip="Required before cutting">🟡 Elastic</div><div class="mat-bar-wrap"><div class="mat-bar yellow" style="width:30%"></div></div><div class="mat-count">3 WOs</div></div>
+      <div class="mat-row"><div class="mat-label" data-tip="Trims delays halt assembly">🟡 Trims</div><div class="mat-bar-wrap"><div class="mat-bar yellow" style="width:20%"></div></div><div class="mat-count">2 WOs</div></div>
+      <div class="mat-row"><div class="mat-label" data-tip="Less immediate PCD impact">🟢 Packaging</div><div class="mat-bar-wrap"><div class="mat-bar green" style="width:10%"></div></div><div class="mat-count">1 WO</div></div>
+      <div class="divider"></div>
+      <div class="mini-card-title">Approval Bottlenecks — Critical</div>
+      <div class="approval-row"><div><span class="approval-name">Fabric</span><span class="approval-tag" data-tip="Blocks PCD — most critical path item">HIGH</span></div><div class="approval-counts"><span class="count-pill overdue">3 overdue</span><span class="count-pill pending">2 pending</span></div></div>
+      <div class="approval-row"><div><span class="approval-name">PP Sample</span><span class="approval-tag" data-tip="Gate approval — cutting cannot proceed until passed">HIGH</span></div><div class="approval-counts"><span class="count-pill overdue">2 overdue</span><span class="count-pill pending">4 pending</span></div></div>
+      <div class="approval-row"><div><span class="approval-name">Elastic</span><span class="approval-tag" data-tip="Required before cutting; delays halt production">HIGH</span></div><div class="approval-counts"><span class="count-pill overdue">1 overdue</span><span class="count-pill pending">2 pending</span></div></div>
+      <div class="approval-row"><div><span class="approval-name">UPC</span><span class="approval-tag" data-tip="Required for export compliance and carton labelling">HIGH</span></div><div class="approval-counts"><span class="count-pill ok">0 overdue</span><span class="count-pill pending">3 pending</span></div></div>
+    </div>
+  </div>
+
+  <!-- ACTIVE WO RISK TABLE -->
+  <div class="section-header">
+    <div class="section-title">Active Work Orders — Risk View</div>
+    <div class="section-actions"><button class="btn" onclick="showView('wo-list')">View All 34 WOs →</button></div>
+  </div>
+  <div class="table-wrap"><div class="table-scroll">
+    <table>
+      <thead><tr>
+        <th>WO Ref</th><th>Style / PO</th><th>Buyer</th>
+        <th data-tip="Single anchor date. All dates derive backwards from Ex-FTY.">Ex-FTY 📌</th>
+        <th data-tip="PCD = Ex-FTY − 10 days. PCD = Production Start = Cutting Start.">PCD</th>
+        <th data-tip="Buffer = PCD − Today. ≥5d On Track · &lt;5d At Risk · ≤2d High Risk">Buffer</th>
+        <th>Prod Status</th><th>WO Risk</th><th>Merch</th>
+      </tr></thead>
+      <tbody>
+        <tr class="clickable" onclick="showWODetail('WO-2024-087')"><td><span class="wo-ref">WO-2024-087</span></td><td><span class="style-name">Cargo Pant PRO</span><br><span style="font-size:.62rem;color:var(--text3)">PO-HM-6621</span></td><td>H&amp;M</td><td class="date-cell" style="color:var(--teal)">28 Feb 26</td><td class="date-cell" style="color:var(--accent)">18 Feb 26</td><td><span style="color:var(--red);font-family:'DM Mono',monospace;font-weight:800;">0d</span></td><td><span class="badge not-ready">Not Ready</span></td><td><span class="badge high-risk">🔴 High Risk</span></td><td>James L.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-091')"><td><span class="wo-ref">WO-2024-091</span></td><td><span class="style-name">Fleece Jacket BX</span><br><span style="font-size:.62rem;color:var(--text3)">PO-ZR-1145</span></td><td>Zara</td><td class="date-cell" style="color:var(--teal)">05 Mar 26</td><td class="date-cell" style="color:var(--accent)">23 Feb 26</td><td><span style="color:var(--red);font-family:'DM Mono',monospace;font-weight:800;">2d</span></td><td><span class="badge not-ready">Not Ready</span></td><td><span class="badge high-risk">🔴 High Risk</span></td><td>Priya M.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-095')"><td><span class="wo-ref">WO-2024-095</span></td><td><span class="style-name">Sports Shorts AX</span><br><span style="font-size:.62rem;color:var(--text3)">PO-NK-0892</span></td><td>Nike</td><td class="date-cell" style="color:var(--teal)">01 Mar 26</td><td class="date-cell" style="color:var(--accent)">19 Feb 26</td><td><span style="color:var(--red);font-family:'DM Mono',monospace;font-weight:800;">1d</span></td><td><span class="badge not-ready">Not Ready</span></td><td><span class="badge high-risk">🔴 High Risk</span></td><td>Tom R.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-082')"><td><span class="wo-ref">WO-2024-082</span></td><td><span class="style-name">Slim Chino LT</span><br><span style="font-size:.62rem;color:var(--text3)">PO-GP-4432</span></td><td>GAP</td><td class="date-cell" style="color:var(--teal)">12 Mar 26</td><td class="date-cell" style="color:var(--accent)">02 Mar 26</td><td><span style="color:var(--yellow);font-family:'DM Mono',monospace;font-weight:800;">4d</span></td><td><span class="badge exc-pkg">Exc. Packaging</span></td><td><span class="badge at-risk">🟡 At Risk</span></td><td>Ana B.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-078')"><td><span class="wo-ref">WO-2024-078</span></td><td><span class="style-name">Linen Shirt OP</span><br><span style="font-size:.62rem;color:var(--text3)">PO-MG-2108</span></td><td>Mango</td><td class="date-cell" style="color:var(--teal)">20 Mar 26</td><td class="date-cell" style="color:var(--accent)">10 Mar 26</td><td><span style="color:var(--green);font-family:'DM Mono',monospace;font-weight:800;">18d</span></td><td><span class="badge prod-ready">Production Ready</span></td><td><span class="badge on-track">🟢 On Track</span></td><td>Priya M.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-075')"><td><span class="wo-ref">WO-2024-075</span></td><td><span class="style-name">Denim Jacket V2</span><br><span style="font-size:.62rem;color:var(--text3)">PO-AS-9910</span></td><td>ASOS</td><td class="date-cell" style="color:var(--teal)">25 Mar 26</td><td class="date-cell" style="color:var(--accent)">15 Mar 26</td><td><span style="color:var(--green);font-family:'DM Mono',monospace;font-weight:800;">23d</span></td><td><span class="badge prod-ready">Production Ready</span></td><td><span class="badge on-track">🟢 On Track</span></td><td>James L.</td></tr>
+      </tbody>
+    </table>
+  </div></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     WO LIST
+══════════════════════════════════════════ -->
+<div id="view-wo-list" class="view">
+  <div class="search-wrap">
+    <input class="search-input" placeholder="Search WO ref, style, buyer, merchandiser…">
+    <div class="filter-chip active" id="fc-all" onclick="activateFilter(this,'all')">All (34)</div>
+    <div class="filter-chip" id="fc-high-risk" onclick="activateFilter(this,'high-risk')">🔴 High Risk (3)</div>
+    <div class="filter-chip" id="fc-at-risk" onclick="activateFilter(this,'at-risk')">🟡 At Risk (7)</div>
+    <div class="filter-chip" id="fc-on-track" onclick="activateFilter(this,'on-track')">🟢 On Track (24)</div>
+    <button class="btn primary" style="margin-left:auto;" onclick="openModal('new-wo')">+ New WO</button>
+  </div>
+  <div class="table-wrap"><div class="table-scroll">
+    <table>
+      <thead><tr>
+        <th>WO Ref</th><th>Style / PO</th><th>Buyer</th>
+        <th data-tip="Ex-FTY = single anchor date.">Ex-FTY 📌</th>
+        <th data-tip="PCD = Ex-FTY − 10 days. PCD IS the Production Start.">PCD</th>
+        <th data-tip="Material DO = PCD − 2 days">Mat DO</th>
+        <th data-tip="Buffer = PCD − Today. ≥5d On Track · &lt;5d At Risk · ≤2d High Risk">Buffer</th>
+        <th>Prod Status</th><th>Risk</th><th>Merch</th><th>Action</th>
+      </tr></thead>
+      <tbody>
+        <tr class="clickable" onclick="showWODetail('WO-2024-087')"><td><span class="wo-ref">WO-2024-087</span></td><td><span class="style-name">Cargo Pant PRO</span><br><span style="font-size:.62rem;color:var(--text3)">PO-HM-6621</span></td><td>H&amp;M</td><td class="date-cell" style="color:var(--teal)">28 Feb 26</td><td class="date-cell" style="color:var(--accent)">18 Feb 26</td><td class="date-cell" style="color:var(--yellow)">16 Feb 26</td><td><span style="color:var(--red);font-family:'DM Mono',monospace;font-weight:800;">0d</span></td><td><span class="badge not-ready">Not Ready</span></td><td><span class="badge high-risk">🔴 High Risk</span></td><td>James L.</td><td><button class="btn danger" onclick="event.stopPropagation();openModal('escalate')">Escalate</button></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-091')"><td><span class="wo-ref">WO-2024-091</span></td><td><span class="style-name">Fleece Jacket BX</span><br><span style="font-size:.62rem;color:var(--text3)">PO-ZR-1145</span></td><td>Zara</td><td class="date-cell" style="color:var(--teal)">05 Mar 26</td><td class="date-cell" style="color:var(--accent)">23 Feb 26</td><td class="date-cell" style="color:var(--yellow)">21 Feb 26</td><td><span style="color:var(--red);font-family:'DM Mono',monospace;font-weight:800;">2d</span></td><td><span class="badge not-ready">Not Ready</span></td><td><span class="badge high-risk">🔴 High Risk</span></td><td>Priya M.</td><td><button class="btn danger" onclick="event.stopPropagation();openModal('escalate')">Escalate</button></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-095')"><td><span class="wo-ref">WO-2024-095</span></td><td><span class="style-name">Sports Shorts AX</span><br><span style="font-size:.62rem;color:var(--text3)">PO-NK-0892</span></td><td>Nike</td><td class="date-cell" style="color:var(--teal)">01 Mar 26</td><td class="date-cell" style="color:var(--accent)">19 Feb 26</td><td class="date-cell" style="color:var(--yellow)">17 Feb 26</td><td><span style="color:var(--red);font-family:'DM Mono',monospace;font-weight:800;">1d</span></td><td><span class="badge not-ready">Not Ready</span></td><td><span class="badge high-risk">🔴 High Risk</span></td><td>Tom R.</td><td><button class="btn danger" onclick="event.stopPropagation();openModal('escalate')">Escalate</button></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-082')"><td><span class="wo-ref">WO-2024-082</span></td><td><span class="style-name">Slim Chino LT</span><br><span style="font-size:.62rem;color:var(--text3)">PO-GP-4432</span></td><td>GAP</td><td class="date-cell" style="color:var(--teal)">12 Mar 26</td><td class="date-cell" style="color:var(--accent)">02 Mar 26</td><td class="date-cell" style="color:var(--yellow)">28 Feb 26</td><td><span style="color:var(--yellow);font-family:'DM Mono',monospace;font-weight:800;">4d</span></td><td><span class="badge exc-pkg">Exc. Packaging</span></td><td><span class="badge at-risk">🟡 At Risk</span></td><td>Ana B.</td><td><button class="btn warning" onclick="event.stopPropagation()">View T&amp;A</button></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-080')"><td><span class="wo-ref">WO-2024-080</span></td><td><span class="style-name">Polo Shirt Classic</span><br><span style="font-size:.62rem;color:var(--text3)">PO-MG-2210</span></td><td>Mango</td><td class="date-cell" style="color:var(--teal)">15 Mar 26</td><td class="date-cell" style="color:var(--accent)">05 Mar 26</td><td class="date-cell" style="color:var(--yellow)">03 Mar 26</td><td><span style="color:var(--yellow);font-family:'DM Mono',monospace;font-weight:800;">3d</span></td><td><span class="badge exc-pkg">Exc. Packaging</span></td><td><span class="badge at-risk">🟡 At Risk</span></td><td>Tom R.</td><td><button class="btn" onclick="event.stopPropagation()">View T&amp;A</button></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-078')"><td><span class="wo-ref">WO-2024-078</span></td><td><span class="style-name">Linen Shirt OP</span><br><span style="font-size:.62rem;color:var(--text3)">PO-MG-2108</span></td><td>Mango</td><td class="date-cell" style="color:var(--teal)">20 Mar 26</td><td class="date-cell" style="color:var(--accent)">10 Mar 26</td><td class="date-cell" style="color:var(--yellow)">08 Mar 26</td><td><span style="color:var(--green);font-family:'DM Mono',monospace;font-weight:800;">18d</span></td><td><span class="badge prod-ready">Production Ready</span></td><td><span class="badge on-track">🟢 On Track</span></td><td>Priya M.</td><td><button class="btn" onclick="event.stopPropagation()">View T&amp;A</button></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-075')"><td><span class="wo-ref">WO-2024-075</span></td><td><span class="style-name">Denim Jacket V2</span><br><span style="font-size:.62rem;color:var(--text3)">PO-AS-9910</span></td><td>ASOS</td><td class="date-cell" style="color:var(--teal)">25 Mar 26</td><td class="date-cell" style="color:var(--accent)">15 Mar 26</td><td class="date-cell" style="color:var(--yellow)">13 Mar 26</td><td><span style="color:var(--green);font-family:'DM Mono',monospace;font-weight:800;">23d</span></td><td><span class="badge prod-ready">Production Ready</span></td><td><span class="badge on-track">🟢 On Track</span></td><td>James L.</td><td><button class="btn" onclick="event.stopPropagation()">View T&amp;A</button></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-072')"><td><span class="wo-ref">WO-2024-072</span></td><td><span class="style-name">Bomber Jacket SS</span><br><span style="font-size:.62rem;color:var(--text3)">PO-ZR-1089</span></td><td>Zara</td><td class="date-cell" style="color:var(--teal)">30 Mar 26</td><td class="date-cell" style="color:var(--accent)">20 Mar 26</td><td class="date-cell" style="color:var(--yellow)">18 Mar 26</td><td><span style="color:var(--green);font-family:'DM Mono',monospace;font-weight:800;">28d</span></td><td><span class="badge prod-ready">Production Ready</span></td><td><span class="badge on-track">🟢 On Track</span></td><td>Ana B.</td><td><button class="btn" onclick="event.stopPropagation()">View T&amp;A</button></td></tr>
+      </tbody>
+    </table>
+  </div></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     WO DETAIL
+══════════════════════════════════════════ -->
+<div id="view-wo-detail" class="view">
+  <div class="back-btn" onclick="goBack()">← Back</div>
+
+  <div class="wo-header">
+    <div class="wo-header-top">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div class="wo-title" id="wo-detail-title">WO-2024-087</div>
+          <span id="wo-detail-risk" class="badge high-risk">🔴 High Risk</span>
+          <span id="wo-detail-ready" class="badge not-ready">Not Ready</span>
+          <span id="wo-detail-pcd-status" class="badge high-risk">PCD: High Risk</span>
+        </div>
+        <div class="wo-sub" id="wo-detail-style">Cargo Pant PRO · H&amp;M · PO-HM-6621 · Responsible: James L.</div>
+        <div class="date-chain">
+          <div class="anchor-box" data-tip="Ex-FTY is the single anchor date. All other dates are derived backwards from here.">
+            <div><div class="anchor-label">📌 Ex-FTY (Anchor)</div><div class="anchor-value" id="wo-exfty-display">28 Feb 2026</div></div>
+          </div>
+          <div class="anchor-arrow">→ −10d →</div>
+          <div class="anchor-box" style="border-color:#3b82f630;">
+            <div><div class="anchor-label" style="color:var(--accent)">PCD = Prod. Start</div><div class="anchor-value" id="wo-pcd-display" style="color:var(--accent)">18 Feb 2026</div></div>
+          </div>
+          <div class="anchor-arrow">→ −2d →</div>
+          <div class="anchor-box" style="border-color:#f59e0b30;">
+            <div><div class="anchor-label" style="color:var(--yellow)">Material DO</div><div class="anchor-value" id="wo-mdo-display" style="color:var(--yellow)">16 Feb 2026</div></div>
+          </div>
+        </div>
+      </div>
+      <!-- PCD ACHIEVABLE STATUS BOX -->
+      <div class="pcd-box-wrap">
+        <div class="pcd-achievable-label" data-tip="Per proposal: PCD Achievable Status — driven by daily buffer calculation. Answers: can cutting begin on time?">PCD Achievable Status</div>
+        <div class="pcd-status-box high-risk" id="pcd-box">
+          <div class="pcd-box-label" data-tip="≥5 days = On Track · &lt;5 days = At Risk · ≤2 days = High Risk">PCD Buffer Remaining</div>
+          <div class="pcd-days red" id="wo-buffer">0</div>
+          <div class="pcd-sub">days to PCD</div>
+          <div class="pcd-status-label"><span class="badge high-risk" id="wo-buffer-label">🔴 High Risk</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="wo-meta-grid">
+      <div class="wo-meta-item"><div class="wo-meta-label" data-tip="Single anchor — all dates derive from here">Ex-FTY 📌</div><div class="wo-meta-value exfty" id="wo-exfty">28 Feb 2026</div></div>
+      <div class="wo-meta-item"><div class="wo-meta-label" data-tip="PCD = Ex-FTY − 10d. PCD = Production Start = Cutting Start. No separate Prod Start Date.">PCD (= Prod. Start)</div><div class="wo-meta-value pcd-val" id="wo-pcd">18 Feb 2026</div></div>
+      <div class="wo-meta-item"><div class="wo-meta-label" data-tip="Material DO = PCD − 2 days. All materials must be in-house AND approved by this date.">Material DO</div><div class="wo-meta-value mdo-val" id="wo-mdo">16 Feb 2026</div></div>
+      <div class="wo-meta-item"><div class="wo-meta-label">Order Qty</div><div class="wo-meta-value mono" id="wo-qty">4,800 pcs</div></div>
+      <div class="wo-meta-item"><div class="wo-meta-label">Shipment Type</div><div class="wo-meta-value mono" id="wo-ship">Partial (2 lines)</div></div>
+      <div class="wo-meta-item"><div class="wo-meta-label">Merch.</div><div class="wo-meta-value" id="wo-merch">James L.</div></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab(this,'ta')">📋 T&amp;A Tasks</div>
+    <div class="tab" onclick="switchTab(this,'booking')">📦 Booking Sheets</div>
+    <div class="tab" onclick="switchTab(this,'partial')">🚢 Partial Shipments</div>
+  </div>
+
+  <!-- T&A TAB -->
+  <div id="tab-ta">
+    <div class="info-box blue">
+      <span class="info-icon">ⓘ</span>
+      <span>Two deviation columns: <strong>Planned vs Actual</strong> tracks historical deviation · <strong>Planned vs Today</strong> identifies tasks outstanding <em>today</em>. Deviation 🔴 Red &gt;3d · 🟡 Yellow 1–3d · 🟢 Green = On Time. Dates are click-to-edit.</span>
+    </div>
+
+    <!-- REQ VS BOOKING SUMMARY -->
+    <div class="req-booking-card">
+      <div class="req-booking-header">
+        <div class="req-booking-title">📊 Requirement vs Booking Summary — <span id="rb-wo-ref">WO-2024-087</span></div>
+        <span style="font-size:.62rem;font-family:'DM Mono',monospace;color:var(--text3);">Agreed date = Material DO · Actual date = ATA</span>
+      </div>
+      <div class="table-scroll">
+        <table class="req-booking-table">
+          <thead><tr><th>Material</th><th data-tip="Qty required per requirement sheet">Req Qty</th><th data-tip="Qty actually booked with supplier">Booked Qty</th><th data-tip="Agreed delivery = Material DO (PCD − 2 days)">Agreed Date (DO)</th><th data-tip="Actual arrival date (ATA) at factory">Actual Date (ATA)</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><span class="style-name">Main Fabric</span></td><td class="date-cell">5,200m</td><td class="qty-match">5,200m ✓</td><td class="date-cell" style="color:var(--yellow)">16 Feb 26</td><td class="date-cell" style="color:var(--red)">Not arrived</td><td><span class="badge not-received">🔴 Overdue</span></td></tr>
+            <tr><td><span class="style-name">Main Lining</span></td><td class="date-cell">2,400m</td><td class="qty-match">2,400m ✓</td><td class="date-cell" style="color:var(--yellow)">16 Feb 26</td><td class="date-cell" style="color:var(--green)">12 Feb 26</td><td><span class="badge rcvd-approved">🟢 Approved</span></td></tr>
+            <tr><td><span class="style-name">Elastic (Waist)</span></td><td class="date-cell">480m</td><td class="qty-match">480m ✓</td><td class="date-cell" style="color:var(--yellow)">16 Feb 26</td><td class="date-cell" style="color:var(--green)">15 Feb 26</td><td><span class="badge rcvd-approved">🟢 Approved</span></td></tr>
+            <tr><td><span class="style-name">Cargo Pocket Trims</span></td><td class="date-cell">9,600 sets</td><td class="qty-match">9,600 sets ✓</td><td class="date-cell" style="color:var(--yellow)">16 Feb 26</td><td class="date-cell" style="color:var(--green)">14 Feb 26</td><td><span class="badge rcvd-approved">🟢 Approved</span></td></tr>
+            <tr><td><span class="style-name">Labels &amp; UPC</span></td><td class="date-cell">4,800 sets</td><td class="qty-match">4,800 sets ✓</td><td class="date-cell" style="color:var(--yellow)">16 Feb 26</td><td class="date-cell" style="color:var(--yellow)">Pending</td><td><span class="badge rcvd-pending">🟡 Pend. Appvl</span></td></tr>
+            <tr><td><span class="style-name">Carton Packaging</span></td><td class="date-cell">200 ctns</td><td class="qty-match">200 ctns ✓</td><td class="date-cell" style="color:var(--yellow)">21 Feb 26</td><td class="date-cell" style="color:var(--text3)">—</td><td><span class="badge in-transit">In Transit</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="ta-section">
+      <div class="ta-section-header">
+        <div class="ta-section-title">T&amp;A Task Tracker — <span id="ta-wo-ref">WO-2024-087</span></div>
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+          <span class="dev dev-red">🔴 &gt;3d</span>
+          <span class="dev dev-yellow">🟡 1–3d</span>
+          <span class="dev dev-green">🟢 On Time</span>
+        </div>
+      </div>
+      <div class="ta-scroll">
+        <div class="ta-col-header">
+          <div class="ta-col-lbl">#</div>
+          <div class="ta-col-lbl">Task</div>
+          <div class="ta-col-lbl">Planned Date</div>
+          <div class="ta-col-lbl">Actual Date</div>
+          <div class="ta-col-lbl" data-tip="Planned vs Actual — historical deviation">Dev (vs Actual)</div>
+          <div class="ta-col-lbl" data-tip="Planned vs Current Date — tasks outstanding TODAY">Dev (vs Today)</div>
+          <div class="ta-col-lbl">DO / Target</div>
+          <div class="ta-col-lbl">PCD Impact</div>
+        </div>
+        <div class="ta-row"><div class="task-num">01</div><div><div class="task-name">PP Sample Submission</div><div class="task-sub">Factory → Buyer</div></div><div><span class="editable-date" contenteditable="true">20 Jan 26</span></div><div><span class="editable-date" contenteditable="true">20 Jan 26</span></div><div><span class="dev dev-green">🟢 On Time</span></div><div><span class="dev dev-green">🟢 Done</span></div><div><span class="editable-date" contenteditable="true">20 Jan 26</span></div><div><span class="impact"><span class="impact-dot low"></span><span style="font-size:.65rem;color:var(--text3)">Low</span></span></div></div>
+        <div class="ta-row"><div class="task-num">02</div><div><div class="task-name">PP Sample Approval</div><div class="task-sub">Buyer sign-off — Gate approval</div></div><div><span class="editable-date" contenteditable="true">28 Jan 26</span></div><div><span class="editable-date" contenteditable="true">28 Jan 26</span></div><div><span class="dev dev-green">🟢 On Time</span></div><div><span class="dev dev-green">🟢 Done</span></div><div><span class="editable-date" contenteditable="true">28 Jan 26</span></div><div><span class="impact"><span class="impact-dot high"></span><span style="font-size:.65rem;color:var(--text3)">High</span></span></div></div>
+        <div class="ta-row"><div class="task-num">03</div><div><div class="task-name">Fabric Booking ETD</div><div class="task-sub" data-tip="ETD = Estimated Departure from supplier">Supplier departure (ETD)</div></div><div><span class="editable-date" contenteditable="true">01 Feb 26</span></div><div><span class="editable-date" contenteditable="true">03 Feb 26</span></div><div><span class="dev dev-yellow">🟡 +2d</span></div><div><span class="dev dev-green">🟢 Done</span></div><div><span class="editable-date" contenteditable="true">01 Feb 26</span></div><div><span class="impact"><span class="impact-dot med"></span><span style="font-size:.65rem;color:var(--text3)">Medium</span></span></div></div>
+        <div class="ta-row"><div class="task-num">04</div><div><div class="task-name">Fabric Booking ETA</div><div class="task-sub" data-tip="ETA = Estimated Arrival at factory. Must arrive before Material DO.">Arrival at factory (ETA)</div></div><div><span class="editable-date" contenteditable="true">10 Feb 26</span></div><div><span class="editable-date na" contenteditable="true">—</span></div><div><span class="dev dev-na">Not arrived</span></div><div><span class="dev dev-red">🔴 +8d</span></div><div><span class="editable-date highlight-pcd" contenteditable="true">14 Feb 26</span></div><div><span class="impact"><span class="impact-dot high"></span><span style="font-size:.65rem;color:var(--red)">High</span></span></div></div>
+        <div class="ta-row"><div class="task-num">05</div><div><div class="task-name">Fabric ATA</div><div class="task-sub" data-tip="ATA = Actual Arrival Date. Updated on physical receipt.">Actual arrival (ATA)</div></div><div><span class="editable-date" contenteditable="true">10 Feb 26</span></div><div><span class="editable-date na" contenteditable="true">Not arrived</span></div><div><span class="dev dev-na">Awaiting</span></div><div><span class="dev dev-red">🔴 +8d</span></div><div><span class="editable-date highlight-pcd" contenteditable="true">Mat DO: 16 Feb</span></div><div><span class="impact"><span class="impact-dot critical"></span><span style="font-size:.65rem;color:var(--red)">Critical</span></span></div></div>
+        <div class="ta-row critical-row"><div class="task-num">06</div><div><div class="task-name">Fabric Inspection &amp; Approval</div><div class="task-sub" data-tip="Must be in-house AND approved. Received but not approved does NOT count as Production Ready.">In-house + approved</div></div><div><span class="editable-date" contenteditable="true">12 Feb 26</span></div><div><span class="editable-date na" contenteditable="true">BLOCKED</span></div><div><span class="dev dev-red">🔴 Blocked</span></div><div><span class="dev dev-red">🔴 +6d</span></div><div><span class="editable-date highlight-pcd" contenteditable="true">16 Feb 26</span></div><div><span class="impact"><span class="impact-dot critical"></span><span style="font-size:.65rem;color:var(--red)">Critical</span></span></div></div>
+        <div class="ta-row"><div class="task-num">07</div><div><div class="task-name">Elastic &amp; Trims Received + Approved</div><div class="task-sub">All in-house and approved</div></div><div><span class="editable-date" contenteditable="true">14 Feb 26</span></div><div><span class="editable-date" contenteditable="true">14 Feb 26</span></div><div><span class="dev dev-green">🟢 On Time</span></div><div><span class="dev dev-green">🟢 Done</span></div><div><span class="editable-date" contenteditable="true">16 Feb 26</span></div><div><span class="impact"><span class="impact-dot med"></span><span style="font-size:.65rem;color:var(--text3)">Medium</span></span></div></div>
+        <div class="ta-row"><div class="task-num">08</div><div><div class="task-name">Labels, UPC &amp; Hangtags Approved</div><div class="task-sub" data-tip="UPC required for export compliance and carton labelling">UPC for export compliance</div></div><div><span class="editable-date" contenteditable="true">15 Feb 26</span></div><div><span class="editable-date na" contenteditable="true">Pending</span></div><div><span class="dev dev-yellow">🟡 +3d</span></div><div><span class="dev dev-yellow">🟡 +3d</span></div><div><span class="editable-date" contenteditable="true">16 Feb 26</span></div><div><span class="impact"><span class="impact-dot high"></span><span style="font-size:.65rem;color:var(--text3)">High</span></span></div></div>
+        <div class="ta-row critical-row"><div class="task-num">09</div><div><div class="task-name" style="color:var(--accent);font-weight:700;">📌 PCD / Cutting Start</div><div class="task-sub" data-tip="PCD IS Production Start. Cutting IS production start. No separate 'Prod Start Date' exists.">PCD = Production Start = Cutting Start</div></div><div><span class="editable-date highlight-pcd" contenteditable="true">18 Feb 26</span></div><div><span class="editable-date na" contenteditable="true">BLOCKED</span></div><div><span class="dev dev-red">🔴 Blocked</span></div><div><span class="dev dev-red">🔴 PCD TODAY</span></div><div><span class="editable-date highlight-pcd" contenteditable="true">18 Feb 26</span></div><div><span class="impact"><span class="impact-dot critical"></span><span style="font-size:.65rem;color:var(--red);font-weight:700">CRITICAL</span></span></div></div>
+        <div class="ta-row"><div class="task-num">10</div><div><div class="task-name">Packing (3 days)</div><div class="task-sub">Final packing and carton preparation</div></div><div><span class="editable-date" contenteditable="true">21 Feb 26</span></div><div><span class="editable-date na" contenteditable="true">At Risk</span></div><div><span class="dev dev-red">🔴 At Risk</span></div><div><span class="dev dev-red">🔴 At Risk</span></div><div><span class="editable-date" contenteditable="true">24 Feb 26</span></div><div><span class="impact"><span class="impact-dot high"></span><span style="font-size:.65rem;color:var(--text3)">High</span></span></div></div>
+        <div class="ta-row"><div class="task-num">11</div><div><div class="task-name">Final Inspection (2 days)</div><div class="task-sub">At factory before Ex-FTY</div></div><div><span class="editable-date" contenteditable="true">24 Feb 26</span></div><div><span class="editable-date na" contenteditable="true">At Risk</span></div><div><span class="dev dev-red">🔴 At Risk</span></div><div><span class="dev dev-red">🔴 At Risk</span></div><div><span class="editable-date" contenteditable="true">26 Feb 26</span></div><div><span class="impact"><span class="impact-dot high"></span><span style="font-size:.65rem;color:var(--text3)">High</span></span></div></div>
+        <div class="ta-row"><div class="task-num">12</div><div><div class="task-name" style="color:var(--teal);font-weight:700;">📌 Ex-Factory (Ex-FTY)</div><div class="task-sub">Goods physically leave factory gate — anchor date</div></div><div><span class="editable-date highlight-exfty" contenteditable="true">28 Feb 26</span></div><div><span class="editable-date na" contenteditable="true">At Risk</span></div><div><span class="dev dev-red">🔴 At Risk</span></div><div><span class="dev dev-red">🔴 At Risk</span></div><div><span class="editable-date highlight-exfty" contenteditable="true">28 Feb 26</span></div><div><span class="impact"><span class="impact-dot anchor"></span><span style="font-size:.65rem;color:var(--teal)">Anchor</span></span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOOKING TAB -->
+  <div id="tab-booking" style="display:none;">
+    <div class="info-box teal">
+      <span class="info-icon">ⓘ</span>
+      <span>ETD = Estimated Departure from supplier · ETA = Estimated Arrival at factory · ATD = Actual Departure · ATA = Actual Arrival. Material DO = PCD − 2 days (deadline for in-house AND approved).</span>
+    </div>
+    <div class="booking-section">
+      <div class="ta-section-header">
+        <div class="ta-section-title">📦 Booking Sheets — Requirement vs Booking</div>
+        <button class="btn primary" onclick="openModal('add-booking')">+ Add Booking</button>
+      </div>
+      <div class="booking-legend">
+        <div class="booking-legend-item"><div class="bleg-dot" style="background:var(--teal)"></div>ETD (supplier departure)</div>
+        <div class="booking-legend-item"><div class="bleg-dot" style="background:var(--purple)"></div>ETA (factory arrival est.)</div>
+        <div class="booking-legend-item"><div class="bleg-dot" style="background:var(--accent)"></div>ATD (actual departure)</div>
+        <div class="booking-legend-item"><div class="bleg-dot" style="background:var(--green)"></div>ATA (actual arrival)</div>
+        <div class="booking-legend-item"><div class="bleg-dot" style="background:var(--yellow)"></div>Material DO = PCD − 2d</div>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Material</th><th>Req Qty</th><th>Booked Qty</th><th data-tip="ETD = Estimated Departure from supplier">Booking ETD</th><th data-tip="ETA = Estimated Arrival at factory — NOT Ex-FTY">Booking ETA</th><th data-tip="ATD = Actual Departure — updated on confirmation">ATD</th><th data-tip="ATA = Actual Arrival — updated on confirmation">ATA</th><th data-tip="Material DO = PCD − 2 days">Material DO</th><th>Sub-State</th></tr></thead>
+          <tbody>
+            <tr><td><span class="style-name">Main Fabric</span></td><td class="date-cell">5,200m</td><td class="date-cell" style="color:var(--green)">5,200m ✓</td><td class="date-cell" style="color:var(--teal)">01 Feb 26</td><td class="date-cell" style="color:var(--yellow)">14 Feb 26 ⚠</td><td class="date-cell" style="color:var(--accent)">03 Feb 26</td><td class="date-cell" style="color:var(--red)">Not arrived</td><td class="date-cell" style="color:var(--yellow);font-weight:700;">16 Feb 26</td><td><span class="badge not-received">Not Received</span></td></tr>
+            <tr><td><span class="style-name">Main Lining</span></td><td class="date-cell">2,400m</td><td class="date-cell" style="color:var(--green)">2,400m ✓</td><td class="date-cell" style="color:var(--teal)">05 Feb 26</td><td class="date-cell" style="color:var(--purple)">12 Feb 26</td><td class="date-cell" style="color:var(--accent)">05 Feb 26</td><td class="date-cell" style="color:var(--green)">12 Feb 26</td><td class="date-cell" style="color:var(--yellow)">16 Feb 26</td><td><span class="badge rcvd-approved">Rec'd &amp; Approved</span></td></tr>
+            <tr><td><span class="style-name">Elastic (Waist)</span></td><td class="date-cell">480m</td><td class="date-cell" style="color:var(--green)">480m ✓</td><td class="date-cell" style="color:var(--teal)">08 Feb 26</td><td class="date-cell" style="color:var(--purple)">15 Feb 26</td><td class="date-cell" style="color:var(--accent)">08 Feb 26</td><td class="date-cell" style="color:var(--green)">15 Feb 26</td><td class="date-cell" style="color:var(--yellow)">16 Feb 26</td><td><span class="badge rcvd-approved">Rec'd &amp; Approved</span></td></tr>
+            <tr><td><span class="style-name">Cargo Pocket Trims</span></td><td class="date-cell">9,600 sets</td><td class="date-cell" style="color:var(--green)">9,600 sets ✓</td><td class="date-cell" style="color:var(--teal)">10 Feb 26</td><td class="date-cell" style="color:var(--purple)">14 Feb 26</td><td class="date-cell" style="color:var(--accent)">10 Feb 26</td><td class="date-cell" style="color:var(--green)">14 Feb 26</td><td class="date-cell" style="color:var(--yellow)">16 Feb 26</td><td><span class="badge rcvd-approved">Rec'd &amp; Approved</span></td></tr>
+            <tr><td><span class="style-name">Labels &amp; Hangtags</span></td><td class="date-cell">4,800 sets</td><td class="date-cell" style="color:var(--green)">4,800 sets ✓</td><td class="date-cell" style="color:var(--teal)">12 Feb 26</td><td class="date-cell" style="color:var(--purple)">16 Feb 26</td><td class="date-cell" style="color:var(--accent)">12 Feb 26</td><td class="date-cell" style="color:var(--yellow)">Pending</td><td class="date-cell" style="color:var(--yellow)">16 Feb 26</td><td><span class="badge rcvd-pending">Rcvd — Pend. Appvl</span></td></tr>
+            <tr><td><span class="style-name">Carton Packaging</span></td><td class="date-cell">200 ctns</td><td class="date-cell" style="color:var(--green)">200 ctns ✓</td><td class="date-cell" style="color:var(--teal)">18 Feb 26</td><td class="date-cell" style="color:var(--purple)">22 Feb 26</td><td class="date-cell" style="color:var(--text3)">—</td><td class="date-cell" style="color:var(--text3)">—</td><td class="date-cell" style="color:var(--yellow)">21 Feb 26</td><td><span class="badge in-transit">In Transit</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PARTIAL SHIPMENTS TAB -->
+  <div id="tab-partial" style="display:none;">
+    <div class="info-box yellow">
+      <span class="info-icon">⚠</span>
+      <span>A WO must remain visible on the dashboard until ALL shipment lines are completed and confirmed. Do not remove a WO from monitoring after the first partial ships. WO-level risk = highest risk across all shipment lines.</span>
+    </div>
+    <div class="partial-section">
+      <div class="ta-section-header">
+        <div class="ta-section-title">🚢 Partial Shipments — WO-2024-087</div>
+        <button class="btn" onclick="openModal('add-shipment')">+ Add Line</button>
+      </div>
+      <div class="partial-scroll">
+        <div class="partial-header">
+          <div class="ta-col-lbl">Line</div>
+          <div class="ta-col-lbl">Planned Qty</div>
+          <div class="ta-col-lbl" data-tip="Each shipment line has its own Ex-FTY">Ex-FTY (batch)</div>
+          <div class="ta-col-lbl" data-tip="PCD (batch) = Ex-FTY (batch) − 10 days">PCD (batch)</div>
+          <div class="ta-col-lbl">Actual Qty</div>
+          <div class="ta-col-lbl">Actual Ex-FTY</div>
+          <div class="ta-col-lbl">Line Risk</div>
+        </div>
+        <div class="partial-row"><div><span style="font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--accent)">1 of 2</span></div><div class="date-cell">2,400 pcs</div><div class="date-cell" style="color:var(--teal)">28 Feb 26</div><div class="date-cell" style="color:var(--red);font-weight:700;">18 Feb 26</div><div class="date-cell" style="color:var(--text3)">—</div><div class="date-cell" style="color:var(--text3)">—</div><div><span class="badge high-risk">🔴 High Risk</span></div></div>
+        <div class="partial-row" style="background:var(--surface2)"><div><span style="font-family:'DM Mono',monospace;font-size:0.7rem;color:var(--accent)">2 of 2</span></div><div class="date-cell">2,400 pcs</div><div class="date-cell" style="color:var(--teal)">10 Mar 26</div><div class="date-cell" style="color:var(--yellow)">28 Feb 26</div><div class="date-cell" style="color:var(--text3)">—</div><div class="date-cell" style="color:var(--text3)">—</div><div><span class="badge at-risk">🟡 At Risk</span></div></div>
+      </div>
+      <div style="padding:10px 15px;background:var(--partial-footer);border-top:1px solid var(--red-border);">
+        <div style="font-size:.7rem;color:var(--red);font-family:'DM Mono',monospace;">WO Risk = Highest line risk → <strong>🔴 High Risk</strong> (Line 1 of 2)</div>
+      </div>
+    </div>
+    <div class="formula-banner" style="margin-top:12px;">
+      <div><div class="formula-banner-title">Per-Line PCD Calculation</div><div class="formula-expr">Line 1: PCD = 28 Feb − 10d = <strong>18 Feb 2026</strong></div></div>
+      <div class="formula-sep"></div>
+      <div><div class="formula-banner-title">&nbsp;</div><div class="formula-expr">Line 2: PCD = 10 Mar − 10d = <strong>28 Feb 2026</strong></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     APPROVALS
+══════════════════════════════════════════ -->
+<div id="view-approvals" class="view">
+  <div class="two-col">
+    <div class="mini-card">
+      <div class="mini-card-title">Overall Approval Status</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+        <div style="background:var(--surface2);border-radius:8px;padding:13px;text-align:center;">
+          <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.5rem;color:var(--teal)">7</div>
+          <div style="font-size:.65rem;color:var(--text3);margin-top:3px;">Pending — On Track<br><span style="font-family:'DM Mono',monospace;font-size:.6rem;">Status=PENDING AND Today ≤ DO Date</span></div>
+        </div>
+        <div style="background:var(--red-dim);border:1px solid var(--red-border);border-radius:8px;padding:13px;text-align:center;">
+          <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.5rem;color:var(--red)">5</div>
+          <div style="font-size:.65rem;color:var(--text3);margin-top:3px;">Overdue Pending<br><span style="font-family:'DM Mono',monospace;font-size:.6rem;">Status=PENDING AND Today &gt; DO Date</span></div>
+        </div>
+      </div>
+      <div style="margin-top:10px;background:var(--surface3);border-radius:7px;padding:9px 12px;font-family:'DM Mono',monospace;font-size:.66rem;color:var(--text3);">IS_OVERDUE = IF (APPROVAL_STATUS='PENDING' AND TODAY &gt; DO_DATE) THEN 1 ELSE 0</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card-title">Sample Approval Tracking</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div style="background:var(--surface2);border-radius:8px;padding:11px;text-align:center;"><div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;color:var(--teal)">4</div><div style="font-size:.62rem;color:var(--text3);margin-top:2px;">Pending PP Approvals</div></div>
+        <div style="background:var(--red-dim);border:1px solid var(--red-border);border-radius:8px;padding:11px;text-align:center;"><div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;color:var(--red)">2</div><div style="font-size:.62rem;color:var(--text3);margin-top:2px;">Rejected PP Approvals</div></div>
+        <div style="background:var(--surface2);border-radius:8px;padding:11px;text-align:center;"><div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;color:var(--purple)">3</div><div style="font-size:.62rem;color:var(--text3);margin-top:2px;">Pending Shipment Sample</div></div>
+        <div style="background:var(--yellow-dim);border:1px solid var(--yellow-border);border-radius:8px;padding:11px;text-align:center;"><div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.4rem;color:var(--yellow)">1</div><div style="font-size:.62rem;color:var(--text3);margin-top:2px;">Rejected Shipment Sample</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="section-header">
+    <div class="section-title">Critical Approval Tracker</div>
+    <button class="btn primary" onclick="openModal('add-approval')">+ Log Approval</button>
+  </div>
+  <div class="table-wrap"><div class="table-scroll">
+    <table>
+      <thead><tr><th>WO Ref</th><th>Style</th><th>Approval Type</th><th data-tip="Criticality per proposal spec. High = blocks PCD if delayed.">Criticality</th><th>Rationale</th><th>DO Date</th><th>Status</th><th>Days Overdue</th><th>Merch</th></tr></thead>
+      <tbody>
+        <tr class="clickable" onclick="showWODetail('WO-2024-091')"><td><span class="wo-ref">WO-2024-091</span></td><td><span class="style-name">Fleece Jacket BX</span></td><td>PP Sample</td><td><span class="badge crit-high">HIGH</span></td><td style="font-size:.68rem;color:var(--text3)">Gate approval — cutting cannot proceed until passed</td><td class="date-cell">14 Feb 26</td><td><span class="badge at-risk">Pending</span></td><td><span style="color:var(--red);font-family:'DM Mono',monospace;font-weight:800;">+4d 🔴</span></td><td>Priya M.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-087')"><td><span class="wo-ref">WO-2024-087</span></td><td><span class="style-name">Cargo Pant PRO</span></td><td>Fabric Approval</td><td><span class="badge crit-high">HIGH</span></td><td style="font-size:.68rem;color:var(--text3)">Blocks PCD — most critical path item</td><td class="date-cell">16 Feb 26</td><td><span class="badge not-received">Not Received</span></td><td><span style="color:var(--red);font-family:'DM Mono',monospace;font-weight:800;">+2d 🔴</span></td><td>James L.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-095')"><td><span class="wo-ref">WO-2024-095</span></td><td><span class="style-name">Sports Shorts AX</span></td><td>Elastic Approval</td><td><span class="badge crit-high">HIGH</span></td><td style="font-size:.68rem;color:var(--text3)">Required before cutting; delays halt production</td><td class="date-cell">17 Feb 26</td><td><span class="badge rcvd-pending">Rcvd — Pending</span></td><td><span style="color:var(--red);font-family:'DM Mono',monospace;font-weight:800;">+1d 🔴</span></td><td>Tom R.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-087')"><td><span class="wo-ref">WO-2024-087</span></td><td><span class="style-name">Cargo Pant PRO</span></td><td>Fit Sample</td><td><span class="badge crit-high">HIGH</span></td><td style="font-size:.68rem;color:var(--text3)">Required before bulk sign-off</td><td class="date-cell">18 Feb 26</td><td><span class="badge approved">Approved</span></td><td><span style="color:var(--green);font-family:'DM Mono',monospace;">✓</span></td><td>James L.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-082')"><td><span class="wo-ref">WO-2024-082</span></td><td><span class="style-name">Slim Chino LT</span></td><td>UPC Approval</td><td><span class="badge crit-high">HIGH</span></td><td style="font-size:.68rem;color:var(--text3)">Required for export compliance and carton labelling</td><td class="date-cell">20 Feb 26</td><td><span class="badge pending">Pending</span></td><td><span style="color:var(--green);font-family:'DM Mono',monospace;">—</span></td><td>Ana B.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-078')"><td><span class="wo-ref">WO-2024-078</span></td><td><span class="style-name">Linen Shirt OP</span></td><td>Trims Approval</td><td><span class="badge crit-high">HIGH</span></td><td style="font-size:.68rem;color:var(--text3)">Trims delays halt assembly; escalate immediately</td><td class="date-cell">22 Feb 26</td><td><span class="badge approved">Approved</span></td><td><span style="color:var(--green);font-family:'DM Mono',monospace;">✓</span></td><td>Priya M.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-075')"><td><span class="wo-ref">WO-2024-075</span></td><td><span class="style-name">Denim Jacket V2</span></td><td>Packaging Approval</td><td><span class="badge crit-med">MEDIUM</span></td><td style="font-size:.68rem;color:var(--text3)">Required later in timeline — less immediate PCD impact</td><td class="date-cell">05 Mar 26</td><td><span class="badge pending">Pending</span></td><td><span style="color:var(--green);font-family:'DM Mono',monospace;">—</span></td><td>James L.</td></tr>
+      </tbody>
+    </table>
+  </div></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MATERIALS
+══════════════════════════════════════════ -->
+<div id="view-materials" class="view">
+  <div class="kpi-grid">
+    <div class="kpi-card red"><div class="kpi-label">🔴 Fabric Delays</div><div class="kpi-value">6</div><div class="kpi-sub">WOs affected</div><div class="kpi-trend">Most critical — blocks PCD</div></div>
+    <div class="kpi-card yellow"><div class="kpi-label">🟡 Elastic Delays</div><div class="kpi-value">3</div><div class="kpi-sub">WOs affected</div><div class="kpi-trend">Required before cutting</div></div>
+    <div class="kpi-card yellow"><div class="kpi-label">🟡 Trims Delays</div><div class="kpi-value">2</div><div class="kpi-sub">WOs affected</div><div class="kpi-trend">Halts assembly</div></div>
+    <div class="kpi-card green"><div class="kpi-label">🟢 Packaging Delays</div><div class="kpi-value">1</div><div class="kpi-sub">WO affected</div><div class="kpi-trend">Less immediate PCD impact</div></div>
+  </div>
+  <div class="info-box blue">
+    <span class="info-icon">ⓘ</span>
+    <span><strong>Not Received</strong> = not arrived · <strong>Received – Pending Approval</strong> = arrived but not yet approved — does NOT count as Production Ready · <strong>Received &amp; Approved</strong> = counts toward Production Ready status.</span>
+  </div>
+  <div class="section-header"><div class="section-title">Material Arrival Status</div></div>
+  <div class="table-wrap"><div class="table-scroll">
+    <table>
+      <thead><tr><th>WO Ref</th><th>Style</th><th>Material</th><th>Req Qty</th><th>Booked Qty</th><th data-tip="ETD = Estimated Departure from supplier">Booking ETD</th><th data-tip="ETA = Estimated Arrival at factory">Booking ETA</th><th data-tip="Material DO = PCD − 2 days">Material DO</th><th>ATA</th><th>Sub-State</th><th>Deviation</th></tr></thead>
+      <tbody>
+        <tr class="clickable" onclick="showWODetail('WO-2024-087')"><td><span class="wo-ref">WO-2024-087</span></td><td><span class="style-name">Cargo Pant PRO</span></td><td>Main Fabric</td><td class="date-cell">5,200m</td><td class="date-cell" style="color:var(--green)">5,200m ✓</td><td class="date-cell" style="color:var(--teal)">01 Feb 26</td><td class="date-cell" style="color:var(--yellow)">14 Feb 26 ⚠</td><td class="date-cell" style="color:var(--yellow);font-weight:700;">16 Feb 26</td><td class="date-cell" style="color:var(--red)">Not arrived</td><td><span class="badge not-received">Not Received</span></td><td><span style="color:var(--red);font-family:'DM Mono',monospace;font-weight:700;">ETA &gt; DO 🔴</span></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-095')"><td><span class="wo-ref">WO-2024-095</span></td><td><span class="style-name">Sports Shorts AX</span></td><td>Elastic</td><td class="date-cell">300m</td><td class="date-cell" style="color:var(--yellow)">180m ⚠</td><td class="date-cell" style="color:var(--teal)">14 Feb 26</td><td class="date-cell" style="color:var(--red)">20 Feb 26</td><td class="date-cell" style="color:var(--yellow);font-weight:700;">17 Feb 26</td><td class="date-cell" style="color:var(--text3)">—</td><td><span class="badge not-received">Not Received</span></td><td><span style="color:var(--red);font-family:'DM Mono',monospace;font-weight:700;">ETA &gt; DO 🔴</span></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-091')"><td><span class="wo-ref">WO-2024-091</span></td><td><span class="style-name">Fleece Jacket BX</span></td><td>Main Fabric</td><td class="date-cell">4,800m</td><td class="date-cell" style="color:var(--green)">4,800m ✓</td><td class="date-cell" style="color:var(--teal)">05 Feb 26</td><td class="date-cell" style="color:var(--purple)">18 Feb 26</td><td class="date-cell" style="color:var(--yellow);font-weight:700;">21 Feb 26</td><td class="date-cell" style="color:var(--text3)">—</td><td><span class="badge in-transit">In Transit</span></td><td><span style="color:var(--green);font-family:'DM Mono',monospace;">ETA within DO 🟢</span></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-078')"><td><span class="wo-ref">WO-2024-078</span></td><td><span class="style-name">Linen Shirt OP</span></td><td>Main Fabric</td><td class="date-cell">3,100m</td><td class="date-cell" style="color:var(--green)">3,100m ✓</td><td class="date-cell" style="color:var(--teal)">06 Feb 26</td><td class="date-cell" style="color:var(--purple)">10 Feb 26</td><td class="date-cell" style="color:var(--yellow);font-weight:700;">08 Mar 26</td><td class="date-cell" style="color:var(--green)">09 Feb 26</td><td><span class="badge rcvd-approved">Rec'd &amp; Approved</span></td><td><span style="color:var(--green);font-family:'DM Mono',monospace;">✓ Early 🟢</span></td></tr>
+      </tbody>
+    </table>
+  </div></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SHIPMENTS
+══════════════════════════════════════════ -->
+<div id="view-shipments" class="view">
+  <div class="info-box yellow">
+    <span class="info-icon">⚠</span>
+    <span>WO remains on dashboard until ALL shipment lines completed. Do not remove after first partial ships. WO risk = highest line risk. Each partial line has its own PCD = Ex-FTY (batch) − 10 days.</span>
+  </div>
+  <div class="section-header">
+    <div class="section-title">Shipment Tracker</div>
+    <button class="btn primary" onclick="openModal('add-shipment')">+ Add Shipment</button>
+  </div>
+  <div class="table-wrap"><div class="table-scroll">
+    <table>
+      <thead><tr><th>WO Ref</th><th>Style</th><th>Line</th><th>Planned Qty</th><th data-tip="Per-line Ex-FTY">Ex-FTY (batch)</th><th data-tip="PCD (batch) = Ex-FTY (batch) − 10 days">PCD (batch)</th><th>Actual Qty</th><th>Actual Ex-FTY</th><th>Status</th><th>Line Risk</th></tr></thead>
+      <tbody>
+        <tr class="clickable" onclick="showWODetail('WO-2024-087')"><td><span class="wo-ref">WO-2024-087</span></td><td><span class="style-name">Cargo Pant PRO</span></td><td class="date-cell">1 of 2</td><td class="date-cell">2,400 pcs</td><td class="date-cell" style="color:var(--teal)">28 Feb 26</td><td class="date-cell" style="color:var(--red);font-weight:700;">18 Feb 26</td><td class="date-cell" style="color:var(--text3)">—</td><td class="date-cell" style="color:var(--text3)">—</td><td><span class="badge at-risk">Pending</span></td><td><span class="badge high-risk">🔴 High Risk</span></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-087')"><td><span class="wo-ref">WO-2024-087</span></td><td><span class="style-name">Cargo Pant PRO</span></td><td class="date-cell">2 of 2</td><td class="date-cell">2,400 pcs</td><td class="date-cell" style="color:var(--teal)">10 Mar 26</td><td class="date-cell" style="color:var(--yellow)">28 Feb 26</td><td class="date-cell" style="color:var(--text3)">—</td><td class="date-cell" style="color:var(--text3)">—</td><td><span class="badge at-risk">Pending</span></td><td><span class="badge at-risk">🟡 At Risk</span></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-078')"><td><span class="wo-ref">WO-2024-078</span></td><td><span class="style-name">Linen Shirt OP</span></td><td class="date-cell">Single</td><td class="date-cell">3,600 pcs</td><td class="date-cell" style="color:var(--teal)">20 Mar 26</td><td class="date-cell" style="color:var(--green)">10 Mar 26</td><td class="date-cell" style="color:var(--text3)">—</td><td class="date-cell" style="color:var(--text3)">—</td><td><span class="badge pending">Pending</span></td><td><span class="badge on-track">🟢 On Track</span></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-075')"><td><span class="wo-ref">WO-2024-075</span></td><td><span class="style-name">Denim Jacket V2</span></td><td class="date-cell">Single</td><td class="date-cell">2,200 pcs</td><td class="date-cell" style="color:var(--teal)">25 Mar 26</td><td class="date-cell" style="color:var(--green)">15 Mar 26</td><td class="date-cell" style="color:var(--text3)">—</td><td class="date-cell" style="color:var(--text3)">—</td><td><span class="badge pending">Pending</span></td><td><span class="badge on-track">🟢 On Track</span></td></tr>
+      </tbody>
+    </table>
+  </div></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     ESCALATIONS
+══════════════════════════════════════════ -->
+<div id="view-escalations" class="view">
+  <div class="two-col">
+    <div class="esc-panel">
+      <div class="esc-header">Escalation Flow &amp; Timeframes <span style="font-size:.6rem;font-family:'DM Mono',monospace;color:var(--text3)">AUTO-TRIGGERED</span></div>
+      <div class="esc-flow">
+        <div class="esc-stage-row"><div class="esc-num">1</div><div class="esc-info"><div class="esc-to">Senior Merchandiser</div><div class="esc-trigger">WO flagged At Risk or High Risk</div></div><div class="esc-time">Within 24 hours</div></div>
+        <div class="esc-stage-row"><div class="esc-num">2</div><div class="esc-info"><div class="esc-to">Planning Team</div><div class="esc-trigger">Risk not resolved after senior review</div></div><div class="esc-time">Within 48 hours</div></div>
+        <div class="esc-stage-row"><div class="esc-num">3</div><div class="esc-info"><div class="esc-to">Management</div><div class="esc-trigger">Risk not resolved after Planning review</div></div><div class="esc-time">Within 72 hours</div></div>
+      </div>
+      <div class="auto-trigger-list">
+        <div class="auto-trigger-title">Auto-Escalation Triggers</div>
+        <div class="auto-trigger-item"><div class="auto-dot"></div>Fabric not arrived and PCD has passed</div>
+        <div class="auto-trigger-item"><div class="auto-dot"></div>PCD buffer reduced to 2 days or fewer</div>
+        <div class="auto-trigger-item"><div class="auto-dot"></div>Forecast completion date exceeds Ex-FTY</div>
+        <div class="auto-trigger-item"><div class="auto-dot"></div>Critical approval overdue by more than 2 days</div>
+      </div>
+    </div>
+    <div>
+      <div class="table-wrap" style="margin-bottom:14px;"><div class="table-scroll">
+        <table>
+          <thead><tr><th>Classification</th><th>Criteria</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge on-track">🟢 On Track</span></td><td style="font-size:.7rem;color:var(--text2)">Prod Ready or Exc. Packaging · Buffer ≥ 5d · No overdue critical approvals · Forecast ≤ PCD</td></tr>
+            <tr><td><span class="badge at-risk">🟡 Medium Risk</span></td><td style="font-size:.7rem;color:var(--text2)">Buffer 3–5d · Minor non-fabric delay · Non-critical approval delay</td></tr>
+            <tr><td><span class="badge high-risk">🔴 High Risk</span></td><td style="font-size:.7rem;color:var(--text2)">Fabric missing + PCD passed · Forecast > Ex-FTY · Buffer ≤ 2d · Critical approval overdue &gt; 2d</td></tr>
+          </tbody>
+        </table>
+      </div></div>
+      <div class="mini-card">
+        <div class="mini-card-title">Data Governance &amp; Update SLA</div>
+        <div class="auto-trigger-item" style="margin-bottom:7px;"><div class="auto-dot blue"></div><span style="font-size:.73rem;color:var(--text2)">Merchandiser: Update T&amp;A daily — ETD/ETA/ATD/ATA, approvals, Ex-FTY revisions</span></div>
+        <div class="auto-trigger-item" style="margin-bottom:7px;"><div class="auto-dot blue"></div><span style="font-size:.73rem;color:var(--text2)">Senior Merch: Review At Risk &amp; High Risk WOs daily</span></div>
+        <div class="auto-trigger-item" style="margin-bottom:7px;"><div class="auto-dot blue"></div><span style="font-size:.73rem;color:var(--text2)">Head Merch: Review dashboard &amp; sign off escalations daily</span></div>
+        <div class="auto-trigger-item"><div class="auto-dot"></div><span style="font-size:.73rem;color:var(--red)">WOs not updated within 48h auto-flagged as At Risk</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="section-header"><div class="section-title">Active Escalations</div></div>
+  <div class="table-wrap"><div class="table-scroll">
+    <table>
+      <thead><tr><th>WO Ref</th><th>Style</th><th>Reason</th><th>Stage</th><th>Escalated To</th><th>Triggered At</th><th>Time Remaining</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr class="clickable" onclick="showWODetail('WO-2024-087')"><td><span class="wo-ref">WO-2024-087</span></td><td><span class="style-name">Cargo Pant PRO</span></td><td style="font-size:.73rem;color:var(--text)">Fabric not arrived, PCD crossed</td><td><span class="badge high-risk">Stage 2</span></td><td>Planning Team</td><td class="date-cell">18 Feb 26 09:00</td><td><span style="color:var(--red);font-family:'DM Mono',monospace;font-weight:700;">6h left</span></td><td><span class="badge high-risk">Open</span></td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-091')"><td><span class="wo-ref">WO-2024-091</span></td><td><span class="style-name">Fleece Jacket BX</span></td><td style="font-size:.73rem;color:var(--text)">PP Sample overdue 4 days — cutting blocked</td><td><span class="badge at-risk">Stage 1</span></td><td>Senior Merch.</td><td class="date-cell">18 Feb 26 14:30</td><td><span style="color:var(--yellow);font-family:'DM Mono',monospace;font-weight:700;">14h left</span></td><td><span class="badge at-risk">In Review</span></td></tr>
+      </tbody>
+    </table>
+  </div></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     EX-FTY LOG
+══════════════════════════════════════════ -->
+<div id="view-revisions" class="view">
+  <div class="info-box yellow">
+    <span class="info-icon">⚠</span>
+    <span>An Ex-FTY revision must <strong>never</strong> be recorded without also confirming the new PCD and checking whether all Material DOs are still achievable. If a revision tightens the schedule, the WO must be immediately re-assessed for risk status.</span>
+  </div>
+  <div class="section-header">
+    <div class="section-title">Ex-FTY Revision Log</div>
+    <button class="btn primary" onclick="openModal('revise-exfty')">+ Record Revision</button>
+  </div>
+  <div class="table-wrap"><div class="table-scroll">
+    <table>
+      <thead><tr><th>WO Ref</th><th>Style</th><th>Buyer</th><th>Original Ex-FTY</th><th>Revised Ex-FTY</th><th data-tip="Positive = pushed out. Negative = pulled in.">Days Shifted</th><th>Reason</th><th data-tip="Whether revised Ex-FTY still leaves adequate PCD buffer">PCD Impact</th><th>Revised By</th></tr></thead>
+      <tbody>
+        <tr class="clickable" onclick="showWODetail('WO-2024-087')"><td><span class="wo-ref">WO-2024-087</span></td><td><span class="style-name">Cargo Pant PRO</span></td><td>H&amp;M</td><td class="date-cell">22 Feb 26</td><td class="date-cell" style="color:var(--yellow)">28 Feb 26</td><td><span class="shift-pos">+6d →</span></td><td style="font-size:.72rem;color:var(--text2)">Buyer delay</td><td><span class="badge on-track">Buffer OK</span></td><td>James L.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-071')"><td><span class="wo-ref">WO-2024-071</span></td><td><span class="style-name">Track Pants XL</span></td><td>Nike</td><td class="date-cell">28 Feb 26</td><td class="date-cell" style="color:var(--red)">20 Feb 26</td><td><span class="shift-neg">−8d ←</span></td><td style="font-size:.72rem;color:var(--text2)">Buyer pulled in</td><td><span class="badge high-risk">🔴 PCD Crossed</span></td><td>Tom R.</td></tr>
+        <tr class="clickable" onclick="showWODetail('WO-2024-065')"><td><span class="wo-ref">WO-2024-065</span></td><td><span class="style-name">Windbreaker LX</span></td><td>Zara</td><td class="date-cell">15 Mar 26</td><td class="date-cell" style="color:var(--green)">22 Mar 26</td><td><span class="shift-pos">+7d →</span></td><td style="font-size:.72rem;color:var(--text2)">Port congestion</td><td><span class="badge on-track">Buffer OK</span></td><td>Ana B.</td></tr>
+      </tbody>
+    </table>
+  </div></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     STANDARDS
+══════════════════════════════════════════ -->
+<div id="view-standards" class="view">
+  <!-- EXACT WARNING TEXT FROM PROPOSAL PAGE 3 -->
+  <div class="info-box yellow" style="font-size:.8rem;">
+    <span class="info-icon">⚠</span>
+    <span>All standard values above are proposed defaults. Final values must be confirmed and signed off by the Head Merchandiser and Planning team before system go-live.</span>
+  </div>
+
+  <div class="formula-banner" style="margin-bottom:18px;">
+    <div><div class="formula-banner-title">📌 Core Planning Formulas</div><div class="formula-expr"><strong>PCD</strong> = Ex-FTY − (Inspection 2d + Packing 3d + Buffer 5d) = <strong>Ex-FTY − 10 days</strong></div></div>
+    <div class="formula-sep"></div>
+    <div><div class="formula-banner-title">&nbsp;</div><div class="formula-expr"><strong>Material DO</strong> = PCD − Material Inspection &amp; Approval Days = <strong>PCD − 2 days</strong></div></div>
+    <div class="formula-sep"></div>
+    <div><div class="formula-banner-title">⚠ Key Note</div><div class="formula-expr" style="color:var(--yellow)">PCD = Production Start = Cutting Start. <strong>No separate Production Start Date exists.</strong></div></div>
+  </div>
+
+  <div class="section-header">
+    <div class="section-title">Standard Values Table</div>
+    <button class="btn primary" onclick="openModal('edit-standards')">Edit (requires sign-off)</button>
+  </div>
+  <div class="table-wrap"><div class="table-scroll">
+    <table>
+      <thead><tr><th>Parameter</th><th>Standard Value</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td colspan="3" style="background:var(--surface2);font-size:.6rem;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:7px 13px;">PCD Calculation Components</td></tr>
+        <tr><td>Inspection Days</td><td><span class="date-cell" style="color:var(--teal)">2 days</span></td><td style="font-size:.72rem;color:var(--text2)">Final inspection at factory before Ex-FTY</td></tr>
+        <tr><td>Packing Days</td><td><span class="date-cell" style="color:var(--teal)">3 days</span></td><td style="font-size:.72rem;color:var(--text2)">Final packing and carton preparation</td></tr>
+        <tr><td>Buffer Days</td><td><span class="date-cell" style="color:var(--teal)">5 days</span></td><td style="font-size:.72rem;color:var(--text2)">Risk contingency built into PCD calculation</td></tr>
+        <tr><td>Material Inspection &amp; Approval Days</td><td><span class="date-cell" style="color:var(--teal)">2 days</span></td><td style="font-size:.72rem;color:var(--text2)">Time to inspect and approve materials after arrival — used to calculate Material DO from PCD</td></tr>
+        <tr><td colspan="3" style="background:var(--surface2);font-size:.6rem;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:7px 13px;">PCD Buffer Thresholds</td></tr>
+        <tr><td data-tip="Buffer = PCD − Today">PCD Buffer — On Track threshold</td><td><span class="badge on-track">🟢 ≥ 5 days remaining</span></td><td style="font-size:.72rem;color:var(--text2)">No action required</td></tr>
+        <tr><td data-tip="Escalate to Senior Merchandiser within 24h">PCD Buffer — At Risk threshold</td><td><span class="badge at-risk">🟡 &lt; 5 days remaining</span></td><td style="font-size:.72rem;color:var(--text2)">Escalation required within 24 hours</td></tr>
+        <tr><td data-tip="Immediate escalation to Planning/Management">PCD Buffer — High Risk threshold</td><td><span class="badge high-risk">🔴 ≤ 2 days remaining</span></td><td style="font-size:.72rem;color:var(--text2)">Immediate management escalation</td></tr>
+        <tr><td colspan="3" style="background:var(--surface2);font-size:.6rem;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:7px 13px;">Deviation Flags</td></tr>
+        <tr><td>Deviation — Red flag 🔴</td><td><span class="date-cell" style="color:var(--red)">&gt; 3 days overdue</span></td><td style="font-size:.72rem;color:var(--text2)">Urgent resolution required</td></tr>
+        <tr><td>Deviation — Yellow flag 🟡</td><td><span class="date-cell" style="color:var(--yellow)">1–3 days overdue</span></td><td style="font-size:.72rem;color:var(--text2)">Monitor and follow up</td></tr>
+        <tr><td>Deviation — Green 🟢</td><td><span class="date-cell" style="color:var(--green)">No deviation</span></td><td style="font-size:.72rem;color:var(--text2)">On track — no action required</td></tr>
+        <tr><td colspan="3" style="background:var(--surface2);font-size:.6rem;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:7px 13px;">Escalation Timeframes</td></tr>
+        <tr><td>Escalation: Merchandiser → Senior</td><td><span class="date-cell" style="color:var(--accent)">Within 24 hours</span></td><td style="font-size:.72rem;color:var(--text2)">From point of risk flag</td></tr>
+        <tr><td>Escalation: Senior → Planning</td><td><span class="date-cell" style="color:var(--accent)">Within 48 hours</span></td><td style="font-size:.72rem;color:var(--text2)">If risk unresolved after senior review</td></tr>
+        <tr><td>Escalation: Planning → Management</td><td><span class="date-cell" style="color:var(--accent)">Within 72 hours</span></td><td style="font-size:.72rem;color:var(--text2)">If risk unresolved after Planning review</td></tr>
+        <tr><td colspan="3" style="background:var(--surface2);font-size:.6rem;font-family:'DM Mono',monospace;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;padding:7px 13px;">Data Governance</td></tr>
+        <tr><td>Data Update SLA — Auto-flag</td><td><span class="date-cell" style="color:var(--yellow)">48 hours</span></td><td style="font-size:.72rem;color:var(--text2)">WOs not updated within 48h auto-flagged as At Risk</td></tr>
+        <tr><td>Audit Frequency</td><td><span class="date-cell" style="color:var(--teal)">Weekly</span></td><td style="font-size:.72rem;color:var(--text2)">T&amp;A data completeness audit by Head Merchandiser or designate</td></tr>
+        <tr><td>Performance Review Cadence</td><td><span class="date-cell" style="color:var(--teal)">Monthly</span></td><td style="font-size:.72rem;color:var(--text2)">Data quality metrics alongside shipment performance</td></tr>
+        <tr><td>Parallel Run Period (Recommended)</td><td><span class="date-cell" style="color:var(--purple)">4 weeks</span></td><td style="font-size:.72rem;color:var(--text2)">Before full cutover to system</td></tr>
+      </tbody>
+    </table>
+  </div></div>
+</div>
+
+</div><!-- end content -->
+</main>
+
+<!-- ══════════════════════════════════════════
+     MODALS
+══════════════════════════════════════════ -->
+
+<!-- NEW WO -->
+<div id="modal-new-wo" class="modal-overlay" onclick="closeModal(event,'new-wo')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">New Work Order <span class="modal-close" onclick="closeModal(null,'new-wo')">✕</span></div>
+    <div class="formula-calc-box">📌 PCD = Ex-FTY − 10 days &nbsp;·&nbsp; Material DO = PCD − 2 days &nbsp;·&nbsp; <span style="color:var(--yellow)">Auto-calculated below</span></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">WO Reference</label><input class="form-input" placeholder="WO-2024-XXX"></div>
+      <div class="form-group"><label class="form-label">PO Reference</label><input class="form-input" placeholder="PO-XX-XXXX"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Style Name</label><input class="form-input" placeholder="Style name"></div>
+      <div class="form-group"><label class="form-label">Buyer</label><select class="form-input"><option>H&amp;M</option><option>Zara</option><option>Nike</option><option>GAP</option><option>ASOS</option><option>Mango</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">📌 Ex-FTY Date (Anchor)</label><input class="form-input" type="date" id="new-exfty" oninput="calcNewWO()"></div>
+      <div class="form-group"><label class="form-label">Order Quantity</label><input class="form-input" placeholder="0 pcs"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">PCD (auto — Ex-FTY − 10d)</label><input class="form-input" id="new-pcd" readonly style="color:var(--accent);background:var(--surface3);" placeholder="Enter Ex-FTY above"></div>
+      <div class="form-group"><label class="form-label">Material DO (auto — PCD − 2d)</label><input class="form-input" id="new-mdo" readonly style="color:var(--yellow);background:var(--surface3);" placeholder="Enter Ex-FTY above"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Responsible Merch.</label><select class="form-input"><option>James L.</option><option>Priya M.</option><option>Tom R.</option><option>Ana B.</option></select></div>
+      <div class="form-group"><label class="form-label">Shipment Type</label><select class="form-input"><option>Single</option><option>Partial (2 lines)</option><option>Partial (3+ lines)</option></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal(null,'new-wo')">Cancel</button>
+      <button class="btn primary" onclick="closeModal(null,'new-wo')">Create Work Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- ESCALATE -->
+<div id="modal-escalate" class="modal-overlay" onclick="closeModal(event,'escalate')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Escalate Work Order <span class="modal-close" onclick="closeModal(null,'escalate')">✕</span></div>
+    <div class="info-box red"><span class="info-icon">⚠</span><span>Stage 1 → Senior (24h) · Stage 2 → Planning (48h) · Stage 3 → Management (72h)</span></div>
+    <div class="form-group"><label class="form-label">WO Reference</label><select class="form-input"><option>WO-2024-087</option><option>WO-2024-091</option><option>WO-2024-095</option></select></div>
+    <div class="form-group"><label class="form-label">Escalate To</label><select class="form-input"><option>Senior Merchandiser (Stage 1 — 24h)</option><option>Planning Team (Stage 2 — 48h)</option><option>Management (Stage 3 — 72h)</option></select></div>
+    <div class="form-group"><label class="form-label">Exact Reason / Affected Tasks</label><textarea class="form-input" rows="3" placeholder="Describe: exact risk, tasks affected, actions already taken…"></textarea></div>
+    <div class="form-group"><label class="form-label">Resolution Required By</label><input class="form-input" type="date"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal(null,'escalate')">Cancel</button>
+      <button class="btn danger" onclick="closeModal(null,'escalate')">Escalate Now</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD BOOKING -->
+<div id="modal-add-booking" class="modal-overlay" onclick="closeModal(event,'add-booking')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Add Booking Sheet <span class="modal-close" onclick="closeModal(null,'add-booking')">✕</span></div>
+    <div class="formula-calc-box" style="font-size:.68rem;">ETD = Departure from supplier · ETA = Arrival at factory · ATD/ATA = Actual (updated on confirmation)</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Material Type</label><select class="form-input"><option>Fabric (HIGH)</option><option>Elastic (HIGH)</option><option>Trims (HIGH)</option><option>Labels/UPC (HIGH)</option><option>Lining</option><option>Packaging (MEDIUM)</option></select></div>
+      <div class="form-group"><label class="form-label">Supplier</label><input class="form-input" placeholder="Supplier name"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Required Qty</label><input class="form-input" placeholder="e.g. 5200m"></div>
+      <div class="form-group"><label class="form-label">Booked Qty</label><input class="form-input" placeholder="e.g. 5200m"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Booking ETD (departure)</label><input class="form-input" type="date"></div>
+      <div class="form-group"><label class="form-label">Booking ETA (arrival at factory)</label><input class="form-input" type="date"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">ATD (actual departure)</label><input class="form-input" type="date"></div>
+      <div class="form-group"><label class="form-label">ATA (actual arrival)</label><input class="form-input" type="date"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal(null,'add-booking')">Cancel</button>
+      <button class="btn primary" onclick="closeModal(null,'add-booking')">Save Booking</button>
+    </div>
+  </div>
+</div>
+
+<!-- REVISE EX-FTY -->
+<div id="modal-revise-exfty" class="modal-overlay" onclick="closeModal(event,'revise-exfty')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Record Ex-FTY Revision <span class="modal-close" onclick="closeModal(null,'revise-exfty')">✕</span></div>
+    <div class="info-box yellow"><span class="info-icon">⚠</span><span>Must confirm new PCD and check all Material DOs before saving. If revision tightens schedule, immediately re-assess risk status.</span></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">WO Reference</label><select class="form-input"><option>WO-2024-087</option><option>WO-2024-091</option><option>WO-2024-095</option><option>WO-2024-082</option></select></div>
+      <div class="form-group"><label class="form-label">Buyer</label><select class="form-input"><option>H&amp;M</option><option>Zara</option><option>Nike</option><option>GAP</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Original Ex-FTY</label><input class="form-input" type="date"></div>
+      <div class="form-group"><label class="form-label">Revised Ex-FTY</label><input class="form-input" type="date"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Reason</label><select class="form-input"><option>Buyer delay</option><option>Buyer pulled in</option><option>QC failure</option><option>Port congestion</option><option>Other</option></select></div>
+      <div class="form-group"><label class="form-label">PCD Impact Confirmed?</label><select class="form-input"><option>Yes — buffer still adequate</option><option>Yes — PCD now At Risk, re-assessed</option><option>Yes — PCD crossed, escalated</option></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">All Material DOs still achievable?</label><select class="form-input"><option>Yes — all DOs within new schedule</option><option>No — one or more DOs tightened, WO re-assessed</option></select></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal(null,'revise-exfty')">Cancel</button>
+      <button class="btn primary" onclick="closeModal(null,'revise-exfty')">Save Revision</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD APPROVAL -->
+<div id="modal-add-approval" class="modal-overlay" onclick="closeModal(event,'add-approval')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Log Approval Update <span class="modal-close" onclick="closeModal(null,'add-approval')">✕</span></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">WO Reference</label><select class="form-input"><option>WO-2024-087</option><option>WO-2024-091</option><option>WO-2024-095</option><option>WO-2024-082</option></select></div>
+      <div class="form-group"><label class="form-label">Approval Type</label><select class="form-input"><option>Fabric (HIGH)</option><option>Elastic (HIGH)</option><option>PP Sample (HIGH)</option><option>Fit Sample (HIGH)</option><option>Trims (HIGH)</option><option>UPC (HIGH)</option><option>Packaging (MEDIUM)</option><option>Shipment Sample</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">DO Date</label><input class="form-input" type="date"></div>
+      <div class="form-group"><label class="form-label">Status</label><select class="form-input"><option>Pending</option><option>Approved</option><option>Rejected</option></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Notes / Action Taken</label><textarea class="form-input" rows="2" placeholder="e.g. Awaiting buyer comment…"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal(null,'add-approval')">Cancel</button>
+      <button class="btn primary" onclick="closeModal(null,'add-approval')">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD SHIPMENT -->
+<div id="modal-add-shipment" class="modal-overlay" onclick="closeModal(event,'add-shipment')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Add Shipment Line <span class="modal-close" onclick="closeModal(null,'add-shipment')">✕</span></div>
+    <div class="info-box yellow"><span class="info-icon">⚠</span><span>WO remains on dashboard until ALL lines completed. WO risk = highest line risk.</span></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">WO Reference</label><select class="form-input"><option>WO-2024-087</option><option>WO-2024-091</option><option>WO-2024-095</option></select></div>
+      <div class="form-group"><label class="form-label">Line No.</label><select class="form-input"><option>1 of 2</option><option>2 of 2</option><option>1 of 3</option><option>Single</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Planned Qty (this batch)</label><input class="form-input" placeholder="pcs"></div>
+      <div class="form-group"><label class="form-label">Ex-FTY (this batch)</label><input class="form-input" type="date" id="ship-exfty" oninput="calcShipPCD()"></div>
+    </div>
+    <div class="form-group"><label class="form-label">PCD (this batch — auto-calculated)</label><input class="form-input" id="ship-pcd" readonly style="color:var(--accent);background:var(--surface3);" placeholder="= Ex-FTY (batch) − 10 days"></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal(null,'add-shipment')">Cancel</button>
+      <button class="btn primary" onclick="closeModal(null,'add-shipment')">Add Line</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT STANDARDS -->
+<div id="modal-edit-standards" class="modal-overlay" onclick="closeModal(event,'edit-standards')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Edit Standard Values <span class="modal-close" onclick="closeModal(null,'edit-standards')">✕</span></div>
+    <div class="info-box red"><span class="info-icon">⚠</span><span>Changes require sign-off from Head Merchandiser AND Planning team before taking effect system-wide.</span></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Inspection Days</label><input class="form-input" value="2"></div>
+      <div class="form-group"><label class="form-label">Packing Days</label><input class="form-input" value="3"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Buffer Days</label><input class="form-input" value="5"></div>
+      <div class="form-group"><label class="form-label">Material Insp. &amp; Approval Days</label><input class="form-input" value="2"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">At Risk Threshold (days &lt;)</label><input class="form-input" value="5"></div>
+      <div class="form-group"><label class="form-label">High Risk Threshold (days ≤)</label><input class="form-input" value="2"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal(null,'edit-standards')">Cancel</button>
+      <button class="btn warning" onclick="closeModal(null,'edit-standards')">Submit for Sign-off</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════ -->
+<script>
+/* ── DATE ── */
+const today = new Date();
+document.getElementById('today-date').textContent = today.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+
+/* ── THEME ── */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  document.getElementById('theme-toggle').textContent = t==='dark' ? '🌙' : '☀️';
+  try{localStorage.setItem('merchos-theme',t);}catch(e){}
+}
+function toggleTheme(){
+  const cur=document.documentElement.getAttribute('data-theme')||'dark';
+  applyTheme(cur==='dark'?'light':'dark');
+}
+(function(){
+  try{
+    const saved=localStorage.getItem('merchos-theme');
+    if(saved) applyTheme(saved);
+  }catch(e){}
+})();
+
+/* ── SIDEBAR ── */
+function toggleSidebar(){
+  const sb=document.getElementById('sidebar');
+  const hb=document.getElementById('hamburger');
+  const ov=document.getElementById('sidebar-overlay');
+  const open=sb.classList.contains('open');
+  sb.classList.toggle('open',!open);
+  hb.classList.toggle('open',!open);
+  ov.classList.toggle('active',!open);
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('hamburger').classList.remove('open');
+  document.getElementById('sidebar-overlay').classList.remove('active');
+}
+
+/* ── VIEWS ── */
+const views=['dashboard','wo-list','wo-detail','approvals','materials','shipments','escalations','revisions','standards'];
+const titles={
+  dashboard:'Head Merchandiser Dashboard',
+  'wo-list':'Work Orders',
+  'wo-detail':'Work Order Detail — T&A',
+  approvals:'Approval Tracker',
+  materials:'Material Tracker',
+  shipments:'Shipment Tracker',
+  escalations:'Escalation Control',
+  revisions:'Ex-FTY Revision Log',
+  standards:'System Standards'
+};
+let prevView='wo-list';
+
+function showView(id){
+  views.forEach(v=>{const el=document.getElementById('view-'+v);if(el)el.classList.remove('active');});
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const target=document.getElementById('view-'+id);
+  if(target)target.classList.add('active');
+  document.getElementById('page-title').textContent=titles[id]||id;
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+id+"'"))n.classList.add('active');
+  });
+  if(id!=='wo-detail')prevView=id;
+  const m=document.querySelector('.main');
+  if(m)m.scrollTop=0;
+  document.documentElement.scrollTop=0;
+}
+
+/* ── KPI FILTER → WO LIST ── */
+function showFilteredWO(filter){
+  showView('wo-list');
+  // Clear all filter chips, then activate matching one
+  setTimeout(()=>{
+    const chips={
+      'on-track':'fc-on-track',
+      'at-risk':'fc-at-risk',
+      'high-risk':'fc-high-risk',
+      'all':'fc-all',
+      'overdue-approvals':null
+    };
+    document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+    if(filter==='overdue-approvals'){
+      showView('approvals');
+      return;
+    }
+    const targetId=chips[filter]||'fc-all';
+    const chip=document.getElementById(targetId);
+    if(chip)chip.classList.add('active');
+  },50);
+}
+
+function activateFilter(el,filter){
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+/* ── WO DATA ── */
+const woData={
+  'WO-2024-087':{title:'WO-2024-087',style:'Cargo Pant PRO · H&M · PO-HM-6621 · Responsible: James L.',exfty:'28 Feb 2026',pcd:'18 Feb 2026',mdo:'16 Feb 2026',buffer:'0',bufferClass:'red',pcdBoxClass:'high-risk',bufferLabel:'🔴 High Risk',risk:'high-risk',riskLabel:'🔴 High Risk',ready:'not-ready',readyLabel:'Not Ready',pcdStatus:'high-risk',pcdStatusLabel:'PCD: High Risk',qty:'4,800 pcs',ship:'Partial (2 lines)',merch:'James L.'},
+  'WO-2024-091':{title:'WO-2024-091',style:'Fleece Jacket BX · Zara · PO-ZR-1145 · Responsible: Priya M.',exfty:'05 Mar 2026',pcd:'23 Feb 2026',mdo:'21 Feb 2026',buffer:'2',bufferClass:'red',pcdBoxClass:'high-risk',bufferLabel:'🔴 High Risk',risk:'high-risk',riskLabel:'🔴 High Risk',ready:'not-ready',readyLabel:'Not Ready',pcdStatus:'high-risk',pcdStatusLabel:'PCD: High Risk',qty:'3,600 pcs',ship:'Single',merch:'Priya M.'},
+  'WO-2024-095':{title:'WO-2024-095',style:'Sports Shorts AX · Nike · PO-NK-0892 · Responsible: Tom R.',exfty:'01 Mar 2026',pcd:'19 Feb 2026',mdo:'17 Feb 2026',buffer:'1',bufferClass:'red',pcdBoxClass:'high-risk',bufferLabel:'🔴 High Risk',risk:'high-risk',riskLabel:'🔴 High Risk',ready:'not-ready',readyLabel:'Not Ready',pcdStatus:'high-risk',pcdStatusLabel:'PCD: High Risk',qty:'5,000 pcs',ship:'Single',merch:'Tom R.'},
+  'WO-2024-082':{title:'WO-2024-082',style:'Slim Chino LT · GAP · PO-GP-4432 · Responsible: Ana B.',exfty:'12 Mar 2026',pcd:'02 Mar 2026',mdo:'28 Feb 2026',buffer:'4',bufferClass:'yellow',pcdBoxClass:'at-risk',bufferLabel:'🟡 At Risk',risk:'at-risk',riskLabel:'🟡 At Risk',ready:'exc-pkg',readyLabel:'Ready Exc. Packaging',pcdStatus:'at-risk',pcdStatusLabel:'PCD: At Risk',qty:'2,800 pcs',ship:'Single',merch:'Ana B.'},
+  'WO-2024-080':{title:'WO-2024-080',style:'Polo Shirt Classic · Mango · PO-MG-2210 · Responsible: Tom R.',exfty:'15 Mar 2026',pcd:'05 Mar 2026',mdo:'03 Mar 2026',buffer:'3',bufferClass:'yellow',pcdBoxClass:'at-risk',bufferLabel:'🟡 At Risk',risk:'at-risk',riskLabel:'🟡 At Risk',ready:'exc-pkg',readyLabel:'Ready Exc. Packaging',pcdStatus:'at-risk',pcdStatusLabel:'PCD: At Risk',qty:'4,200 pcs',ship:'Single',merch:'Tom R.'},
+  'WO-2024-078':{title:'WO-2024-078',style:'Linen Shirt OP · Mango · PO-MG-2108 · Responsible: Priya M.',exfty:'20 Mar 2026',pcd:'10 Mar 2026',mdo:'08 Mar 2026',buffer:'18',bufferClass:'green',pcdBoxClass:'on-track',bufferLabel:'🟢 On Track',risk:'on-track',riskLabel:'🟢 On Track',ready:'prod-ready',readyLabel:'Production Ready',pcdStatus:'on-track',pcdStatusLabel:'PCD: On Track',qty:'3,600 pcs',ship:'Single',merch:'Priya M.'},
+  'WO-2024-075':{title:'WO-2024-075',style:'Denim Jacket V2 · ASOS · PO-AS-9910 · Responsible: James L.',exfty:'25 Mar 2026',pcd:'15 Mar 2026',mdo:'13 Mar 2026',buffer:'23',bufferClass:'green',pcdBoxClass:'on-track',bufferLabel:'🟢 On Track',risk:'on-track',riskLabel:'🟢 On Track',ready:'prod-ready',readyLabel:'Production Ready',pcdStatus:'on-track',pcdStatusLabel:'PCD: On Track',qty:'2,200 pcs',ship:'Single',merch:'James L.'},
+  'WO-2024-072':{title:'WO-2024-072',style:'Bomber Jacket SS · Zara · PO-ZR-1089 · Responsible: Ana B.',exfty:'30 Mar 2026',pcd:'20 Mar 2026',mdo:'18 Mar 2026',buffer:'28',bufferClass:'green',pcdBoxClass:'on-track',bufferLabel:'🟢 On Track',risk:'on-track',riskLabel:'🟢 On Track',ready:'prod-ready',readyLabel:'Production Ready',pcdStatus:'on-track',pcdStatusLabel:'PCD: On Track',qty:'1,800 pcs',ship:'Single',merch:'Ana B.'},
+  'WO-2024-071':{title:'WO-2024-071',style:'Track Pants XL · Nike · PO-NK-0820 · Responsible: Tom R.',exfty:'20 Feb 2026',pcd:'10 Feb 2026',mdo:'08 Feb 2026',buffer:'0',bufferClass:'red',pcdBoxClass:'high-risk',bufferLabel:'🔴 High Risk',risk:'high-risk',riskLabel:'🔴 High Risk',ready:'not-ready',readyLabel:'Not Ready',pcdStatus:'high-risk',pcdStatusLabel:'PCD: Crossed',qty:'3,000 pcs',ship:'Single',merch:'Tom R.'},
+  'WO-2024-065':{title:'WO-2024-065',style:'Windbreaker LX · Zara · PO-ZR-0990 · Responsible: Ana B.',exfty:'22 Mar 2026',pcd:'12 Mar 2026',mdo:'10 Mar 2026',buffer:'20',bufferClass:'green',pcdBoxClass:'on-track',bufferLabel:'🟢 On Track',risk:'on-track',riskLabel:'🟢 On Track',ready:'prod-ready',readyLabel:'Production Ready',pcdStatus:'on-track',pcdStatusLabel:'PCD: On Track',qty:'2,400 pcs',ship:'Single',merch:'Ana B.'},
+};
+
+function showWODetail(woRef){
+  const d=woData[woRef]||woData['WO-2024-087'];
+  document.getElementById('wo-detail-title').textContent=d.title;
+  document.getElementById('wo-detail-style').textContent=d.style;
+  document.getElementById('wo-exfty').textContent=d.exfty;
+  document.getElementById('wo-exfty-display').textContent=d.exfty;
+  document.getElementById('wo-pcd').textContent=d.pcd;
+  document.getElementById('wo-pcd-display').textContent=d.pcd;
+  document.getElementById('wo-mdo').textContent=d.mdo;
+  document.getElementById('wo-mdo-display').textContent=d.mdo;
+  document.getElementById('wo-qty').textContent=d.qty;
+  document.getElementById('wo-ship').textContent=d.ship;
+  document.getElementById('wo-merch').textContent=d.merch;
+  document.getElementById('wo-buffer').textContent=d.buffer;
+  document.getElementById('wo-buffer').className='pcd-days '+d.bufferClass;
+  document.getElementById('wo-buffer-label').className='badge '+d.risk;
+  document.getElementById('wo-buffer-label').textContent=d.bufferLabel;
+  document.getElementById('pcd-box').className='pcd-status-box '+d.pcdBoxClass;
+  document.getElementById('ta-wo-ref').textContent=d.title;
+  document.getElementById('rb-wo-ref').textContent=d.title;
+  const riskBadge=document.getElementById('wo-detail-risk');
+  riskBadge.className='badge '+d.risk;riskBadge.textContent=d.riskLabel;
+  const readyBadge=document.getElementById('wo-detail-ready');
+  readyBadge.className='badge '+d.ready;readyBadge.textContent=d.readyLabel;
+  const pcdBadge=document.getElementById('wo-detail-pcd-status');
+  pcdBadge.className='badge '+d.pcdStatus;pcdBadge.textContent=d.pcdStatusLabel;
+  switchTabById('ta');
+  showView('wo-detail');
+}
+
+function goBack(){showView(prevView);}
+
+/* ── TABS ── */
+function switchTab(el,tab){
+  el.closest('.tabs').querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  switchTabById(tab);
+}
+function switchTabById(tab){
+  ['ta','booking','partial'].forEach(t=>{
+    const el=document.getElementById('tab-'+t);
+    if(el)el.style.display=t===tab?'block':'none';
+  });
+}
+
+/* ── MODALS ── */
+function openModal(id){document.getElementById('modal-'+id).classList.add('active');}
+function closeModal(e,id){
+  if(e&&e.target!==e.currentTarget)return;
+  document.getElementById('modal-'+id).classList.remove('active');
+}
+
+/* ── AUTO-CALC: NEW WO ── */
+function calcNewWO(){
+  const val=document.getElementById('new-exfty').value;
+  if(!val)return;
+  const exfty=new Date(val);
+  const pcd=new Date(exfty);pcd.setDate(pcd.getDate()-10);
+  const mdo=new Date(pcd);mdo.setDate(mdo.getDate()-2);
+  document.getElementById('new-pcd').value=pcd.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  document.getElementById('new-mdo').value=mdo.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+}
+
+/* ── AUTO-CALC: SHIPMENT PCD ── */
+function calcShipPCD(){
+  const val=document.getElementById('ship-exfty').value;
+  if(!val)return;
+  const exfty=new Date(val);
+  const pcd=new Date(exfty);pcd.setDate(pcd.getDate()-10);
+  document.getElementById('ship-pcd').value=pcd.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+}
+
+/* ── INIT ── */
+showView('dashboard');
+</script>
+</body>
+</html>
